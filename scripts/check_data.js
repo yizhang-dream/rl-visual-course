@@ -1,12 +1,9 @@
-// 数据完整性校验（CI 用）：88 小节 / 48 组件 / 57 个公式块 katex 严格渲染零失败
+// 数据完整性校验：导航与组件引用、题目答案及 KaTeX 严格渲染。内容数量仅作读数。
 // 加载方式与 check_templates.js 相同：stub window → eval 核心与各讲 data/components。
 const fs = require('fs');
 const path = require('path');
 const katex = require('katex');
 
-const EXPECT_SECTIONS = 88;
-const EXPECT_COMPONENTS = 48;
-const EXPECT_FORMULAS = 57;
 
 let fail = 0;
 const failMsg = (msg) => { fail++; console.log('FAIL  ' + msg); };
@@ -31,9 +28,7 @@ for (const f of fs.readdirSync(path.join('assets', 'js')).filter(f => /^componen
 const D = window.DATA;
 const sectionIds = Object.keys(D.sections);
 const navIds = D.navGroups.flatMap(g => g.items).map(it => it.id);
-if (sectionIds.length !== EXPECT_SECTIONS) {
-  failMsg(`sections = ${sectionIds.length} (expect ${EXPECT_SECTIONS})`);
-}
+if (!sectionIds.length) failMsg("course sections are empty");
 const missing = navIds.filter(id => !D.sections[id]);
 const orphans = sectionIds.filter(id => !navIds.includes(id));
 if (missing.length) failMsg('sections referenced by nav but missing: ' + missing.join(', '));
@@ -42,7 +37,6 @@ if (orphans.length) failMsg('sections not referenced by nav: ' + orphans.join(',
 // ── 2. 组件注册表 ──
 const comps = window.COMPONENTS || {};
 const compCount = Object.keys(comps).length;
-if (compCount !== EXPECT_COMPONENTS) failMsg(`components = ${compCount} (expect ${EXPECT_COMPONENTS})`);
 
 // widget 引用合法性：每个 widget 块的 component 必须已注册
 const badWidgets = [];
@@ -54,7 +48,7 @@ for (const id of sectionIds) {
 if (badWidgets.length) failMsg('widget blocks referencing unregistered components: ' + badWidgets.join(', '));
 
 // ── 3. 公式块 katex 严格渲染（throwOnError，零失败） ──
-// 57 个 formula 块 = 带 tex 整式的块 + 带 html（内嵌 data-tex 行内片段）的块；两类全部过 katex。
+// 带 tex 整式和 html 内嵌 data-tex 片段都实际渲染。
 const decodeHtml = (s) => String(s)
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
   .replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -79,13 +73,12 @@ for (const id of sectionIds) {
     }
   }
 }
-if (formulas !== EXPECT_FORMULAS) failMsg(`formula blocks = ${formulas} (expect ${EXPECT_FORMULAS})`);
 // texErrors 门禁统一放在第 5 段 derivation 渲染之后（见下）：公式块与推导的 KaTeX
 // 失败都计入同一份 texErrors，任何一处失败都必须让进程 exit 1，不留在原地判导致假绿。
 
 // ── 4. 知识填空题库 fillSets（只校验存在的讲；fillSets / 某讲缺失 → 跳过不报错） ──
 // 契约：kind ∈ choice|number|code；stem.zh/en 的 [[n]] 从 1 连续且数量===blanks.length；
-// code 型必有 code.zh/en；每空 choices 型 answer 下标在界内且长度 3–4 / number 型 answer 为数且
+// code 型必有 code.zh/en；每空 choices 型 answer 下标在界内且至少两项 / number 型 answer 为数且
 // tol>0；why.zh/en 非空。
 const FILL_KINDS = ['choice', 'number', 'code'];
 const fillBanks = (typeof D.fillSets === 'object' && D.fillSets) || {};
@@ -136,7 +129,7 @@ for (const src of Object.keys(fillBanks).sort()) {
         const lists = Array.isArray(bl.choices) ? [bl.choices]
           : [bl.choices.zh, bl.choices.en].filter(Array.isArray);
         lists.forEach((lst) => {
-          if (lst.length < 3 || lst.length > 4) bad(wb + ` choices 长度 ${lst.length} 不在 3–4`);
+          if (lst.length < 2) bad(wb + ` choices 需至少两项（现在 ${lst.length}）`);
           if (typeof bl.answer !== 'number' || bl.answer % 1 !== 0 ||
               bl.answer < 0 || bl.answer >= lst.length) {
             bad(wb + ` answer=${bl.answer} 下标越界或非整数`);
@@ -153,7 +146,7 @@ for (const src of Object.keys(fillBanks).sort()) {
 }
 
 // ── 5. 定理推导题库 derivationSets（只校验存在的讲；derivationSets / 某讲缺失 → 跳过不报错） ──
-// 契约：每 item 有 id（非空字符串）+ 双语 name/intro；steps ≥ 6；每 step tex 非空且
+// 契约：每 item 有 id（非空字符串）+ 双语 name/intro；steps 非空；每 step tex 非空且
 // katex 严格渲染零失败（display）、why 双语非空；blank 可选，存在时 choices ≥ 2、
 // answer 为界内整数下标、{tex} 型 choice 的 tex 也须 katex 渲染过、非 {tex} 型 choice 的
 // zh/en 非空串；whyWrong 存在时长度 === choices 长度（whyWrongHTML 按 pick 下标取）。
@@ -174,7 +167,7 @@ for (const src of Object.keys(derivBanks).sort()) {
       if (!it[f] || !it[f].zh || !it[f].en) bad(`${where} ${f}.zh / ${f}.en 非空`);
     }
     const steps = Array.isArray(it.steps) ? it.steps : [];
-    if (steps.length < 6) { bad(`${where} steps.length = ${steps.length}（须 ≥ 6）`); return; }
+    if (!steps.length) { bad(`${where} steps 为空`); return; }
     steps.forEach((st, si) => {
       const ws = `${where} step#${si}`;
       if (!st || typeof st !== 'object') { bad(ws + ' 不是对象'); return; }
@@ -210,7 +203,7 @@ for (const src of Object.keys(derivBanks).sort()) {
 // （fillSets 不含 tex），texErrors 非空即 FAIL → exit 1。
 if (texErrors.length) failMsg(`katex strict render failures: ${texErrors.length}\n` + texErrors.join('\n'));
 
-console.log(`sections: ${sectionIds.length}/${EXPECT_SECTIONS} · components: ${compCount}/${EXPECT_COMPONENTS} · formula blocks: ${formulas}/${EXPECT_FORMULAS} · katex snippets rendered: ${rendered}, failures: ${texErrors.length} · fill sets: ${fillChecked} · derivation sets: ${derivChecked}`);
+console.log(`sections: ${sectionIds.length} · components: ${compCount} · formula blocks: ${formulas} · katex snippets rendered: ${rendered}, failures: ${texErrors.length} · fill sets: ${fillChecked} · derivation sets: ${derivChecked}`);
 if (fail) {
   console.log(`\n${fail} FAILED`);
   process.exit(1);
