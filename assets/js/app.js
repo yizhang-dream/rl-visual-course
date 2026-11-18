@@ -283,7 +283,7 @@
           if (window.RLV && window.RLV.enhanceLabs) window.RLV.enhanceLabs(this.$refs.content);
           const formulasReady = this.renderFormulas();   // 当前视图含 .formula 块时懒加载 KaTeX 并渲染
           // 深链/刷新恢复（smooth=false）：目标节 reveal 直达终态，不播 stagger
-          this.setupReveal(smooth ? null : el);
+          this.setupReveal(smooth && !this._pendingSpot ? null : el);
           const labEl = labAnchor ? document.getElementById(labAnchor) : null;
           if (el && window.CourseReader.preview) {
             window.CourseReader.land(el, formulasReady);
@@ -396,8 +396,10 @@
       async restoreSpot(el, point, ready) {
         this._landing = true;
         try {
+          el.classList.add('resumed-section');
           await ready;
           await document.fonts.ready;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           if (!el.isConnected || this.activeId !== point.section) return;
           if (point.retry) window.dispatchEvent(new CustomEvent('course-retry', { detail: point.retry }));
           await this.$nextTick();

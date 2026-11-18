@@ -2000,3 +2000,4 @@ footer .footer-link:hover,
 .reader-body h3 { margin:16px 0 6px; }
 .reader-body h3:first-child { margin-top:0; }
 @media(max-width:720px) { .review-launch { bottom:2px; height:36px; } }
+html[data-theme] .resumed-section,.resumed-section .reveal-item { transition:none !important; transform:none !important; opacity:1; }
