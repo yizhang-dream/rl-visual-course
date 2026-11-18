@@ -85,6 +85,11 @@ window.CourseReader = (() => {
         this.term = card; this.destination = ''; this.query = ''; this.limit = 24;
         this.lang = document.body.dataset.lang || 'both';
         this.origin = document.activeElement;
+        this.scroller = document.querySelector('main.content');
+        this.savedTop = this.scroller.scrollTop;
+        this.previousRestoration = history.scrollRestoration;
+        history.scrollRestoration = 'manual';
+        document.body.classList.add('reader-open');
         this.$refs.dialog.showModal();
         history.pushState({ ...history.state, readerOpen: true }, '');
         if (!card) {
@@ -117,11 +122,19 @@ window.CourseReader = (() => {
       },
       finish() {
         if (this.$refs.dialog.open) this.$refs.dialog.close();
-        this.destination = ''; this.origin?.focus({ preventScroll: true });
+        this.destination = '';
+        this.origin?.focus({ preventScroll: true });
+        const restore = () => this.scroller.scrollTo({ top: this.savedTop, behavior: 'instant' });
+        restore();
+        requestAnimationFrame(() => {
+          restore();
+          document.body.classList.remove('reader-open');
+          history.scrollRestoration = this.previousRestoration;
+        });
       },
       back() {
-        this.finish();
         if (history.state?.readerOpen) history.back();
+        else this.finish();
       },
     },
     mounted() {

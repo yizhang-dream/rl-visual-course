@@ -378,6 +378,7 @@
         this.lectureToggles = { ...this.lectureToggles, [lecture]: !this.isLectureOpen(lecture) };
       },
       onScroll(e) {
+        if (document.body.classList.contains('reader-open')) return;
         const el = e.target;
         const max = el.scrollHeight - el.clientHeight;
         this.scrollPct = max > 0 ? Math.min(100, (el.scrollTop / max) * 100) : 0;

@@ -1992,3 +1992,4 @@ footer .footer-link:hover,
 .reader-preview .reader-target { outline: 2px solid var(--accent); outline-offset: -2px; }
 .reader-search { position: fixed; z-index: 75; bottom: 10px; left: 12px; background: var(--bg); }
 @media (max-width:720px) { .reader-search { bottom: 2px; height: 36px; } }
+.reader-open main.content { overflow-y: hidden; scroll-behavior: auto; }

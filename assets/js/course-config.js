@@ -8,7 +8,7 @@
 
   var cfg = {
     id: 'rl-viz',
-    version: '20261119d',
+    version: '20261119e',
     liveOrigin: 'https://rl.xn--ltr42g543b.cn',
     repoUrl: 'https://github.com/yizhang-dream/rl-visual-course',
     defaultTheme: 'chalk',
