@@ -16,7 +16,7 @@
       { t: 'formula', lbl: '值迭代的单轮节奏 · One iteration of value iteration',
         tex: String.raw`v_k(s) \rightarrow q_k(s,a) \rightarrow \htmlClass{fx-violet}{\text{贪心 }\;\pi_{k+1}(s) = \argmax_a q_k(s,a)} \rightarrow \htmlClass{fx-accent}{v_{k+1}(s) = \max_a q_k(s,a)}` },
       { t: 'callout', variant: 'danger', zh: '<strong>书上一处极容易被忽略的提醒</strong>：迭代过程中的 $v_{k}$ <strong>不是状态值</strong>！它一般不满足任何策略的 Bellman 方程（既不是 $v_{\\pi_{k}}$ 也不是 $v_{\\pi_{k+1}}$），只是算法的中间产物；同理 $q_{k}$ 也不是动作价值。它们只是恰好<strong>收敛到</strong>最优值而已。考试和作业里都要把这个说法写对。', en: '<strong>A reminder from the book that is easy to skim past</strong>: the intermediate $v_{k}$ is <strong>not a state value</strong>! In general it satisfies no policy’s Bellman equation (neither $v_{\\pi_{k}} nor v_{\\pi_{k+1}}$) — it is merely an intermediate quantity of the algorithm; likewise $q_{k}$ is not an action value. They merely happen to <strong>converge to</strong> the optimal values. Phrase this correctly in exams and reports.' },
-      { t: 'p', zh: '<strong>收敛性从哪来？兑现 L3 的那张票。</strong>把一轮迭代看作映射 f(v) = $\\max_{\\pi} ( r_{\\pi}$ + γ$P_{\\pi}$v)（Bellman 最优算子）。L3 定理 3.2 已经证明：∞-范数下 f 是系数恰为 γ 的<strong>压缩映射</strong>；定理 3.1（Banach 不动点定理）随即兑现承诺——压缩映射有唯一不动点，且从<strong>任意初值</strong>出发迭代都收敛到它，这个不动点正是 BOE 的解 v*。压缩还白送一条速率信息：<strong>误差每轮精确地乘一次 γ</strong>，收敛是几何式（指数式）的。γ 越接近 1 压得越慢——收敛速度完全被 γ 一手决定。', en: '<strong>Where does convergence come from? Cashing L3’s ticket.</strong> View one iteration as the map f(v) = $\\max_{\\pi} ( r_{\\pi}$ + γ$P_{\\pi}$v), the Bellman optimality operator. L3’s Theorem 3.2 already proved f is a <strong>contraction</strong> with factor exactly γ in the ∞-norm; Theorem 3.1 (the Banach fixed-point theorem) then honours the promise — a contraction has a unique fixed point, iteration from <strong>any initial value</strong> converges to it, and that fixed point is exactly the BOE’s solution v*. Contraction throws in a rate for free: <strong>the error is multiplied by γ once per round</strong>, geometric (exponential) convergence. The closer γ is to 1, the slower the squeeze — the speed is dictated entirely by γ.' },
+      { t: 'p', zh: '<strong>收敛性从哪来？兑现 L3 的那张票。</strong>把一轮迭代看作映射 f(v) = $\\max_{\\pi} ( r_{\\pi}$ + γ$P_{\\pi}$v)（Bellman 最优算子）。L3 定理 3.2 已经证明：∞-范数下 f 是系数恰为 γ 的<strong>压缩映射</strong>；定理 3.1（Banach 不动点定理）随即兑现承诺——压缩映射有唯一不动点，且从<strong>任意初值</strong>出发迭代都收敛到它，这个不动点正是 BOE 的解 v*。压缩还白送一条速率信息：<strong>每轮误差至多为上一轮的 γ 倍</strong>，收敛是几何式（指数式）的。γ 越接近 1，这个最坏情形上界下降得越慢。', en: '<strong>Where does convergence come from? Cashing L3’s ticket.</strong> View one iteration as the map f(v) = $\\max_{\\pi} ( r_{\\pi}$ + γ$P_{\\pi}$v), the Bellman optimality operator. L3’s Theorem 3.2 already proved f is a <strong>contraction</strong> with factor exactly γ in the ∞-norm; Theorem 3.1 (the Banach fixed-point theorem) then honours the promise — a contraction has a unique fixed point, iteration from <strong>any initial value</strong> converges to it, and that fixed point is exactly the BOE’s solution v*. Contraction throws in a rate for free: <strong>the error contracts by a factor of at most γ per round</strong>, geometric (exponential) convergence. The closer γ is to 1, the slower the squeeze — the speed is dictated entirely by γ.' },
       { t: 'formula', lbl: '几何收敛率 · Geometric convergence rate',
         tex: String.raw`\lVert v_k - v^* \rVert_\infty \le \gamma\,\lVert v_{k-1} - v^* \rVert_\infty \le \cdots \le \htmlClass{fx-accent}{\gamma^k\,\lVert v_0 - v^* \rVert_\infty}`,
         note: '（误差每轮至多为上一轮的 γ 倍：γ = 0.9 时约 22 轮缩小 10 倍）' },
@@ -257,12 +257,12 @@ def policy_iteration(env, gamma=0.9, theta=1e-6, max_outer=1_000):
     items: [
       { kind: 'choice',
         tag: { zh: 'T1 · 收敛', en: 'T1 · Convergence' },
-        stem: { zh: '值迭代的收敛速度由 [[1]] 一手决定：误差每轮精确地乘上它一次——γ = 0.9 时约 22 轮缩小 10 倍。',
-                en: 'The speed of value iteration is dictated entirely by [[1]]: the error is multiplied by it exactly once per round — a factor of 10 about every 22 rounds at γ = 0.9.' },
+        stem: { zh: '值迭代的一致范数误差每轮至多为上一轮的 [[1]] 倍。γ = 0.9 时，22 轮后的误差上界小于初始误差的十分之一。',
+                en: 'Each sweep bounds the next sup-norm error by [[1]] times the previous error. At γ = 0.9, after 22 sweeps the bound is below one tenth of the initial error.' },
         blanks: [
           { choices: ['γ（压缩系数）', 'ε（停止阈值）', '‖v₀ − v*‖（初值误差）'], answer: 0,
             why: { zh: '一轮迭代就是映射 f(v) = max_π(r_π + γP_π v)，∞-范数下是系数恰为 γ 的压缩映射，所以误差每轮至多为上一轮的 γ 倍、几何式收敛。ε 只决定何时停，不决定每轮压多快；初值只定第 0 轮的起点，γ < 1 时速率与它无关。',
-                    en: 'One round is the map f(v) = max_π(r_π + γP_π v), a contraction with factor exactly γ in the ∞-norm, so the error is multiplied by γ per round — geometric convergence. ε only decides when to stop, not how fast each round squeezes; the initial value merely sets the starting point, and for γ < 1 the rate is independent of it.' } },
+                    en: 'One round is the map f(v) = max_π(r_π + γP_π v), a contraction with factor exactly γ in the ∞-norm, so the next error is bounded by γ times the previous one — geometric convergence. ε only decides when to stop, not how fast each round squeezes; the initial value merely sets the starting point, and for γ < 1 the rate is independent of it.' } },
         ] },
       { kind: 'number',
         tag: { zh: 'T2 · 误差界', en: 'T2 · Error bound' },
@@ -461,8 +461,8 @@ def policy_iteration(env, gamma=0.9, theta=1e-6, max_outer=1_000):
           { // 步 8 · 收网：取 max 得 γ-压缩
             tex: String.raw`\lVert T^*u-T^*v\rVert_\infty \;=\; \max_s\Big|(T^*u)(s)-(T^*v)(s)\Big| \;\le\; \max_s\;\gamma\,\lVert u-v\rVert_\infty \;=\; \htmlClass{fx-gold}{\gamma\,\lVert u-v\rVert_\infty}`,
             why: {
-              zh: '收网：第 7 步的界对每个 s 都成立，而右边与 s 无关——取 max 不改变它。$\\| T*u - T*v \\| _{\\infty}$ ≤ γ$\\| u - v \\| _{\\infty}$，压缩系数恰为 γ，不多不少：这就是 L3 定理 3.2 的结论（§4.1 兑现的那张票），「误差每轮精确地乘一次 γ」从此字面成立。γ = 0.9 ⇒ 每轮 ×0.9。',
-              en: 'Close the net: step 7\'s bound holds for every s while the right side is independent of s — taking the max changes nothing. $\\| T*u - T*v \\| _{\\infty}$ ≤ γ$\\| u - v \\| _{\\infty}$ with contraction factor exactly γ, no more, no less: this is L3\'s Theorem 3.2 (the ticket §4.1 cashes), and "the error is multiplied by γ once per round" now holds literally. γ = 0.9 ⇒ ×0.9 per round.',
+              zh: '收网：第 7 步的界对每个 s 都成立，而右边与 s 无关——取 max 不改变它。$\\| T*u - T*v \\| _{\\infty}$ ≤ γ$\\| u - v \\| _{\\infty}$，压缩系数恰为 γ，不多不少：这就是 L3 定理 3.2 的结论（§4.1 兑现的那张票），「每轮误差至多为上一轮的 γ 倍」从此字面成立。γ = 0.9 ⇒ 每轮 ×0.9。',
+              en: 'Close the net: step 7\'s bound holds for every s while the right side is independent of s — taking the max changes nothing. $\\| T*u - T*v \\| _{\\infty}$ ≤ γ$\\| u - v \\| _{\\infty}$ with contraction factor exactly γ, no more, no less: this is L3\'s Theorem 3.2 (the ticket §4.1 cashes), and "the error contracts by a factor of at most γ per round" now holds literally. γ = 0.9 ⇒ ×0.9 per round.',
             },
           },
           { // 步 9 · Banach 不动点定理陈述
@@ -522,7 +522,7 @@ def policy_iteration(env, gamma=0.9, theta=1e-6, max_outer=1_000):
             tex: String.raw`v_{k+1}=T^*v_k,\quad v^\star=T^*v^\star \;\Longrightarrow\; \lVert v_{k+1}-v^\star\rVert_\infty = \lVert T^*v_k-T^*v^\star\rVert_\infty \;\le\; \htmlClass{fx-gold}{\gamma\,\lVert v_k-v^\star\rVert_\infty}`,
             why: {
               zh: '误差传播：上条推导证好的压缩性（$\\| T*u - T*v \\| _{\\infty}$ ≤ γ$\\| u - v \\| _{\\infty}$）原样套在 ($v_{k}$, v*) 这一对上——v* 是不动点，$v_{k+1}$ = T*$v_{k}$ 与 v* = T*v* 作差，恰好是「映射后的差」。每迭代一轮，到终点的距离乘一次 γ：几何收敛的引擎就这一行。',
-              en: 'Error propagation: the contraction just proved ($\\| T*u - T*v \\| _{\\infty}$ ≤ γ$\\| u - v \\| _{\\infty}$) applied verbatim to the pair ($v_{k}$, v*) — v* is a fixed point, so $v_{k+1}$ = T*$v_{k}$ minus v* = T*v* is exactly "the distance after the map". Each round multiplies the distance to the destination by γ: the entire engine of geometric convergence in one line.',
+              en: 'Error propagation: the contraction just proved ($\\| T*u - T*v \\| _{\\infty}$ ≤ γ$\\| u - v \\| _{\\infty}$) applied verbatim to the pair ($v_{k}$, v*) — v* is a fixed point, so $v_{k+1}$ = T*$v_{k}$ minus v* = T*v* is exactly "the distance after the map". Each round bounds the new distance by γ times the previous distance: the entire engine of geometric convergence in one line.',
             },
           },
           { // 步 2 · 链式累乘 γ^k
