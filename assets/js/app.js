@@ -28,6 +28,7 @@
     return document.documentElement.dataset.theme || CFG.defaultTheme || 'chalk';
   }
   function loadLang() {
+    if (window.CourseReader.preview && ['zh', 'en', 'both'].includes(window.CourseReader.readingLang)) return window.CourseReader.readingLang;
     try {
       return localStorage.getItem(LANG_KEY) || CFG.defaultLang || 'both';
     } catch { return CFG.defaultLang || 'both'; }
@@ -46,7 +47,7 @@
 
   // 双语段落渲染：中文 + 英文（自动把 $...$ 转为 fx-inline KaTeX，CSS 控制显示模式）
   const fmt = (blk) =>
-    `<span class="zh du-line">${fmtMath(blk.zh)}</span><span class="en du-line">${fmtMath(blk.en)}</span>`;
+    window.CourseReader.annotate(`<span class="zh du-line">${fmtMath(blk.zh)}</span><span class="en du-line">${fmtMath(blk.en)}</span>`);
 
   const ICONS = { key: '🔑', warn: '⚠️', danger: '🚫', idea: '💡', done: '✅' };
 
@@ -74,6 +75,7 @@
       theme: loadTheme(),
       themes: THEMES,
       loadError: 0,
+      readerPreview: window.CourseReader.preview,
       loadingLec: 0,              // 正在按需加载的讲号（0 = 无；驱动顶部加载占位）
       _observer: null,
     }),
@@ -282,7 +284,9 @@
           // 深链/刷新恢复（smooth=false）：目标节 reveal 直达终态，不播 stagger
           this.setupReveal(smooth ? null : el);
           const labEl = labAnchor ? document.getElementById(labAnchor) : null;
-          if (labEl) {
+          if (el && window.CourseReader.preview) {
+            window.CourseReader.land(el, formulasReady);
+          } else if (labEl) {
             this.scrollToLab(labEl);   // 实验台深链：滚到该台而非节头
             this.flashLab(labEl);
           } else if (el) {
@@ -475,6 +479,7 @@
     },
   });
 
+  app.component('reader-panel', window.CourseReader.panel);
   Object.entries(window.COMPONENTS).forEach(([name, comp]) => app.component(name, comp));
   // 懒加载器补挂后续组件用（loader.js 在各讲注入完成后调 syncComponents）
   window.__RLV_APP = app;

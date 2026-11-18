@@ -152,22 +152,22 @@ window.ROOT_TEMPLATE = `
           </header>
 
           <template v-for="(blk, bi) in sec.blocks" :key="bi">
-            <p v-if="blk.t==='p'" class="bi duo reveal-item" v-html="fmt(blk)"></p>
-            <div v-else-if="blk.t==='formula'" class="formula-card reveal-item">
+            <p v-if="blk.t==='p'" :data-read-block="bi" class="bi duo reveal-item" v-html="fmt(blk)"></p>
+            <div v-else-if="blk.t==='formula'" :data-read-block="bi" class="formula-card reveal-item">
               <template v-if="blk.tex">
                 <div class="fx-math" :data-tex="blk.tex"></div>
                 <div v-if="blk.note" class="fx-note" v-html="blk.note"></div>
               </template>
               <div v-else v-html="blk.html"></div>
             </div>
-            <div v-else-if="blk.t==='callout'" :class="['callout', 'reveal-item', blk.variant||'key']">
+            <div v-else-if="blk.t==='callout'" :data-read-block="bi" :class="['callout', 'reveal-item', blk.variant||'key']">
               <div class="callout-icon">{{ iconFor(blk.variant) }}</div>
               <div class="callout-body">
                 <p class="bi duo" v-html="fmt(blk)"></p>
               </div>
             </div>
-            <component v-else-if="blk.t==='widget'" :is="blk.component" class="reveal-item" v-bind="blk.props||{}"></component>
-            <div v-else-if="blk.t==='steps'" class="mini-steps reveal-item">
+            <component v-else-if="blk.t==='widget'" :data-read-block="bi" :is="blk.component" class="reveal-item" v-bind="blk.props||{}"></component>
+            <div v-else-if="blk.t==='steps'" :data-read-block="bi" class="mini-steps reveal-item">
               <div class="mini-step" v-for="(st,si) in blk.items" :key="si">
                 <span class="mini-step-no">{{ si+1 }}</span>
                 <div class="mini-step-body">
@@ -225,6 +225,8 @@ window.ROOT_TEMPLATE = `
     </main>
   </div>
 
+  <button type="button" data-reader-search class="btn reader-search">搜正文 / Search text</button>
+  <reader-panel v-if="!readerPreview"></reader-panel>
   <!-- 移动端导航按钮 -->
   <button class="fab-nav" @click="sidebarOpen=!sidebarOpen" aria-label="目录">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>

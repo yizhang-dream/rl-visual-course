@@ -189,3 +189,34 @@ console.log('  generatedAt = ' + generatedAt + '（截断到日，同日重建�
 console.log('  terms: ' + terms.length + ' · sections covered: ' + covered.size + '/' + meta.size);
 console.log('  top5: ' + terms.slice(0, 5).map(t => t.zh + '(' + t.count + ')').join(' · '));
 console.log('  zero-hit: 0（零命中术语已在上方按 FAIL 拦截）');
+
+/* 阅读器需要段落坐标；保持索引随讲义重编，正文检索按需下载。 */
+const definitions = fs.readFileSync(path.join(__dirname, 'reader-terms.txt'), 'utf8').trim().split(/\r?\n/);
+const experiments = new Map();
+const passages = [];
+function plain(s) {
+  return String(s || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+for (const [id, info] of meta) {
+  const sec = D.sections[id];
+  sec.blocks.forEach((b, block) => {
+    if (b.component) experiments.set(b.component, [id, block]);
+    const items = b.t === 'steps' ? b.items : [b];
+    for (const item of items) {
+      const zh = plain(item.zh || item.note || item.lbl);
+      const en = plain(item.en);
+      if (zh || en) passages.push({ id, block, no: info.no, title: sec.title, zh, en });
+    }
+  });
+}
+const cards = definitions.map(row => {
+  const [name, section, widget, zh, en] = row.split('|');
+  const term = TERMS.find(t => t.en === name);
+  if (!term || !D.sections[section] || !experiments.has(widget) || !en) throw Error('Invalid reader term: ' + name);
+  const formula = D.sections[section].blocks.findIndex(b => b.t === 'formula');
+  return { ...term, definition: { zh, en }, reading: [section, Math.max(0, formula)], experiment: experiments.get(widget) };
+});
+if (new Set(cards.map(t => t.en)).size !== TERMS.length) throw Error('Incomplete reader glossary');
+fs.writeFileSync(path.join(ROOT, 'assets/js/reader-cards.js'), 'window.READER_CARDS = ' + JSON.stringify(cards) + ';\n');
+fs.writeFileSync(path.join(ROOT, 'assets/js/reader-passages.json'), JSON.stringify(passages));
