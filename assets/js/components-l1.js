@@ -536,12 +536,6 @@
       },
       discTail() { return Math.pow(this.gamma, this.idx) / (1 - this.gamma); },
       discTotal() { return this.discPartial + (this.infinite ? this.discTail : 0); },
-      closedForm() {
-        const firstPos = this.traj.rewards.findIndex(r => r > 0);
-        const k = firstPos < 0 ? this.idx : firstPos;
-        const cf = Math.pow(this.gamma, k) / (1 - this.gamma);
-        return { k, cf, num: Math.pow(this.gamma, k).toFixed(4), den: (1 - this.gamma).toFixed(2) };
-      },
       weightBars() {
         return Array.from({ length: 10 }, (_, k) => Math.pow(this.gamma, k));
       },
@@ -656,7 +650,7 @@
             <span class="t-label" style="color:var(--ink-2)" v-html="bi('折扣回报', 'discounted return')"></span>
             <roll-num class="t-num" :value="discTotal" style="color:var(--accent-deep)"></roll-num>
             <span v-if="infinite" class="t-gamma" style="color:var(--accent-deep)">
-              = γ<sup>{{closedForm.k}}</sup>/(1−γ) = {{closedForm.num}}/{{closedForm.den}}
+              = {{ discPartial.toFixed(4) }} + γ<sup>{{ idx }}</sup>/(1−γ)
             </span>
             <span v-else class="t-gamma" style="color:var(--ink-3)" v-html="bi('（走到终点为止的部分和）', '(partial sum up to arrival)')"></span>
           </div>

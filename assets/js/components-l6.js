@@ -9,7 +9,7 @@
   const Incremental = {
     name: 'L6Incremental',
     data: () => ({
-      sched: 'invk', alpha: 0.5, trueMean: 2.0,
+      sched: 'invk', observations: [], trueMean: 2.0,
       series: [], samples: [], running: false, timer: null,
     }),
     computed: {
@@ -33,12 +33,14 @@
     methods: {
       bi,
       alphaAt(k) {
-        return this.sched === 'invk' ? 1 / k : this.alpha;
+        if (this.sched === 'invk') return 1 / k;
+        return this.sched === 'two' ? 2 : 0.5;
       },
       step(n = 1) {
         for (let i = 0; i < n; i++) {
-          const x = this.trueMean + (Math.random() * 6 - 3);  // 样本 = 真值 + U(-3,3) 噪声
           const k = this.samples.length + 1;
+          if (k > this.observations.length) this.observations.push(this.trueMean + Math.random() * 6 - 3);
+          const x = this.observations[k - 1];
           const w = this.series.length ? this.series[this.series.length - 1] : 0;
           this.samples.push(x);
           this.series.push(w - this.alphaAt(k) * (w - x));
@@ -86,8 +88,8 @@
             <div class="callout-body">
               <p class="bi duo" style="font-weight:700" v-html="NAMES[sched]"></p>
               <p class="bi duo" style="font-size:13.5px" v-html="bi(
-                '三个档位演示定理 6.1 条件②：Σα_k = ∞ 保证走得到，Σα_k² < ∞ 保证抖得停。1/k 两样全占；0.5 走得到但永远安静不下来；2.0 每步跨过真值越走越远。第 7 章 TD 的学习率就是这个 α_k。',
-                'Three presets demonstrate Theorem 6.1 condition (b): Σα_k = ∞ ensures you get there; Σα_k² < ∞ ensures the wobble settles. 1/k has both; 0.5 arrives but never quiets down; 2.0 overshoots ever farther. Chapter 7’s TD learning rate is this very α_k.')"></p>
+                '三个档位演示定理 6.1 条件②：Σα_k = ∞ 保证走得到，Σα_k² < ∞ 保证抖得停。1/k 两样全占；0.5 走得到但永远安静不下来；α=2 时旧误差反号，噪声继续累积，误差方差随步数增长。第 7 章 TD 的学习率就是这个 α_k。',
+                'Three presets demonstrate Theorem 6.1 condition (b): Σα_k = ∞ ensures you get there; Σα_k² < ∞ ensures the wobble settles. 1/k has both; 0.5 arrives but never quiets down; with α=2 the old error changes sign and noise accumulates. Chapter 7’s TD learning rate is this very α_k.')"></p>
             </div>
           </div>
         </div>

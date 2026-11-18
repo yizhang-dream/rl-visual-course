@@ -262,7 +262,7 @@
               <div class="dist-bar-track">
                 <div class="dist-bar" :style="{width: (m.exactVar / maxVar * 100)+'%', background: m.color}"></div>
               </div>
-              <span class="dist-val" style="font-size:11px;font-family:var(--mono)">Var={{ m.exactVar.toFixed(1) }} · ‖E‖={{ m.meanNorm.toFixed(3) }}</span>
+              <span class="dist-val" style="font-size:11px;font-family:var(--mono)">Var={{ m.exactVar.toFixed(1) }} · ‖E‖={{ m.meanNorm.toFixed(3) }}<br><span v-if="m.empVar !== null"><span class="zh">样本</span><span class="en">Sample</span> Var={{ m.empVar.toFixed(1) }}</span></span>
             </div>
           </div>
         </div>
