@@ -3,24 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark light">
 <title>资料索引 · Resources — RL 可视化课堂</title>
-<meta name="description" content="《强化学习的数学原理》官方资料一站索引：官方入口、中英文视频课程（54 集）与十讲分集对照表、教材与勘误、社区代码实现、中文笔记精读、查漏补缺的外部课程，附作业合规提醒。">
+<meta name="description" content="《强化学习的数学原理》官方资料一站索引：官方入口、中英文视频课程（54 集）与十讲分集对照表、教材与勘误、社区代码实现、中文笔记精读、西湖大学五次作业对齐指南、外部课程，附作业合规提醒。">
 <script>
 // 主题防闪烁：在样式表生效前定好 data-theme（与 index.html 同款机制）
 try { document.documentElement.dataset.theme = localStorage.getItem('rl-viz-theme') || 'chalk'; } catch (e) {}
 // 静态资源版本戳：与站点一致，靠它穿透浏览器长缓存
-window.RLV_VERSION = '20260916b';
+window.RLV_VERSION = '20261118c';
 </script>
-<link rel="stylesheet" href="assets/css/main.css?v=20260916b">
+<link rel="stylesheet" href="assets/css/main.css?v=20261118c">
+<link rel="stylesheet" href="assets/css/subpage.css?v=20261118c">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
 <style>
 /* ═══════════════════════════════════════════════════════════════
-   资料索引 hub 页 · 独立静态页（lite.html / graph3d.html 同款先例）
-   只写布局；颜色全部走 main.css 的 token（五主题自动成立），不写死色值
-   双语显隐靠 main.css 全局规则 + span.zh / span.en，页内不写语言规则
+   资料索引 hub 页 · 独立静态页（顶栏走 subpage.css）
    ═══════════════════════════════════════════════════════════════ */
-
-[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -31,106 +29,6 @@ body {
   color: var(--ink);
   background: var(--bg);
 }
-
-/* ── 顶栏（nbl-topbar / g3d-topbar 同款手法） ── */
-.res-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  height: 56px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  background: var(--topbar-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
-}
-.res-nav { display: flex; gap: 4px; flex: none; }
-.res-nav a {
-  color: var(--ink-2);
-  text-decoration: none;
-  font: 600 13px var(--font);
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  white-space: nowrap;
-  transition: all var(--t-fast) var(--ease);
-}
-.res-nav a:hover { color: var(--ink); background: var(--bg-soft); border-color: var(--line); }
-.res-heading {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  font: 700 16px var(--display);
-  color: var(--ink);
-  overflow: hidden;
-  white-space: nowrap;
-}
-.res-heading .en { font: 500 12.5px var(--font); color: var(--ink-3); letter-spacing: .4px; }
-.res-tools { flex: none; display: flex; align-items: center; gap: 10px; }
-
-.res-lang {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-}
-.res-lang-btn {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font: 600 12px var(--font);
-  color: var(--ink-2);
-  padding: 4px 11px;
-  border-radius: 99px;
-  transition: all var(--t-fast) var(--ease);
-}
-.res-lang-btn:hover { color: var(--ink); }
-.res-lang-btn.is-active { background: var(--surface); color: var(--accent-deep); box-shadow: var(--shadow-1); }
-
-.res-themes {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-}
-.res-theme-btn {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: transform var(--t-fast) var(--ease);
-}
-.res-theme-btn:hover { transform: scale(1.14); }
-.res-theme-btn.is-active { box-shadow: 0 0 0 2px var(--bg-soft), 0 0 0 4px var(--ink-3); }
-.res-theme-dot {
-  display: block;
-  width: 13px;
-  height: 13px;
-  border-radius: 99px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
-}
-.dot-theme-chalk { background: var(--gold); }
-.dot-theme-swiss { background: var(--accent); }
-.dot-theme-quant { background: var(--cyan); }
-.dot-theme-forest { background: var(--green); }
-.dot-theme-classic { background: var(--violet); }
 
 /* ── 主体 ── */
 .res-main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 40px 20px 64px; }
@@ -233,13 +131,15 @@ body {
 /* ── 十讲分集对照表 ── */
 .res-tablewrap {
   margin-top: 14px;
-  overflow-x: auto;
+  overflow: auto;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-1);
 }
-.res-table { width: 100%; border-collapse: collapse; font: 400 13px var(--font); }
+.res-table { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 13px var(--font); }
+.res-table thead { position: sticky; top: 0; z-index: 2; }
 .res-table th {
   padding: 10px 14px;
   text-align: left;
@@ -294,8 +194,6 @@ body {
 .res-foot a:hover { color: var(--accent-deep); }
 
 @media (max-width: 720px) {
-  .res-topbar { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 10px; gap: 8px; }
-  .res-heading { order: 3; flex-basis: 100%; font-size: 14px; }
   .res-main { padding: 26px 14px 48px; }
 }
 </style>
@@ -303,40 +201,19 @@ body {
 
 <body data-lang="both">
 
-<header class="res-topbar">
-  <nav class="res-nav" aria-label="站点导航 / Site navigation">
-    <a href="index.html"><span class="zh">← 返回课堂</span><span class="en">← Classroom</span></a>
-    <a href="graph3d.html"><span class="zh">星图</span><span class="en">Graph</span></a>
-    <a href="lite.html"><span class="zh">笔记本</span><span class="en">Notebooks</span></a>
-  </nav>
-  <h1 class="res-heading"><span class="zh">资料索引</span><span class="en">Resources</span></h1>
-  <div class="res-tools">
-    <div class="res-lang" role="group" aria-label="Language / 语言">
-      <button type="button" class="res-lang-btn" data-lang="both"><span class="zh">双语</span><span class="en">Both</span></button>
-      <button type="button" class="res-lang-btn" data-lang="zh">中</button>
-      <button type="button" class="res-lang-btn" data-lang="en">EN</button>
-    </div>
-    <div class="res-themes" role="group" aria-label="Theme / 主题">
-      <button type="button" class="res-theme-btn" data-theme="chalk" title="墨板 Chalkboard" aria-label="chalk"><span class="res-theme-dot dot-theme-chalk"></span></button>
-      <button type="button" class="res-theme-btn" data-theme="swiss" title="讲义 Swiss Notes" aria-label="swiss"><span class="res-theme-dot dot-theme-swiss"></span></button>
-      <button type="button" class="res-theme-btn" data-theme="quant" title="深空 Quant Dark" aria-label="quant"><span class="res-theme-dot dot-theme-quant"></span></button>
-      <button type="button" class="res-theme-btn" data-theme="forest" title="教科书 Forest" aria-label="forest"><span class="res-theme-dot dot-theme-forest"></span></button>
-      <button type="button" class="res-theme-btn" data-theme="classic" title="经典 Classic" aria-label="classic"><span class="res-theme-dot dot-theme-classic"></span></button>
-    </div>
-  </div>
-</header>
+<header id="sp-topbar"></header>
 
 <main class="res-main">
 
   <section class="res-hero">
     <p class="res-kicker">Mathematics of RL · Official &amp; Community Map</p>
-    <h2 class="res-title"><span class="zh">这门课的官方资料，一页看全</span><span class="en">Every official resource, on one page</span></h2>
+    <h2 class="res-title"><span class="zh">这门课的官方资料与作业路线，一页看全</span><span class="en">Every official resource &amp; assignment guide, on one page</span></h2>
     <p class="res-lead">
-      <span class="zh">课程官方视频共 54 集，中文版与英文版同号（第 n 集就是第 n 集）；本页按七个分组收齐官方入口、视频、教材、社区实现与外部补充课程。所有链接整理于 2026-09-15 并当日实测可达。</span>
-      <span class="en">The official video course has 54 episodes — the Chinese and English releases share the same numbering. Seven groups cover official gateways, videos, the textbook, community code and companion courses. All links were verified on 2026-09-15.</span>
+      <span class="zh">课程官方视频共 54 集，中文版与英文版同号（第 n 集就是第 n 集）；本页按八个分组收齐官方入口、视频、教材、社区实现、外部补充课程与西湖大学 5 次作业对齐指南。所有外链实测于 2026-09-15。</span>
+      <span class="en">The official video course has 54 episodes — the Chinese and English releases share the same numbering. Eight groups cover official gateways, videos, the textbook, community code, companion courses, and Westlake’s 5-assignment alignment guide. External links verified 2026-09-15.</span>
     </p>
     <div id="res-stats" class="res-stats">
-      <span><span class="zh">7 组 · 41 条资料 · 官方视频 <b>54</b> 集</span><span class="en">7 groups · 41 resources · <b>54</b> official episodes</span></span>
+      <span><span class="zh">8 组 · 46 条资料与作业对齐 · 官方视频 <b>54</b> 集</span><span class="en">8 groups · 46 resources &amp; homework links · <b>54</b> official episodes</span></span>
       <span class="zh">链接实测：2026-09-15</span>
       <span class="en">links verified: 2026-09-15</span>
     </div>
@@ -429,7 +306,7 @@ body {
   <!-- 十讲分集对照表（编号数据：docs/round8-video-data.json，54 集无缺口） -->
   <h4 class="res-sec-title" style="margin-top:26px; font-size:15.5px;"><span class="zh">十讲分集对照表</span><span class="en">Lecture ↔ episode map</span></h4>
   <p class="res-sec-sub"><span class="zh">中文版与英文版同一编号：第 n 集就是第 n 集。入口指向每讲第一集，从那里顺序播放即可；总览为所有讲共用。</span><span class="en">Both releases share one numbering: episode n is episode n. Each entry points at a lecture's first episode — play on from there. The overview is shared by all lectures.</span></p>
-  <div class="res-tablewrap">
+  <div class="res-tablewrap" tabindex="0" role="region" aria-label="十讲分集对照表 / Lecture episode map">
     <table class="res-table">
       <thead>
         <tr>
@@ -710,8 +587,44 @@ body {
     </article>
   </div>
 
-  <!-- ═══ 第 7 组 · 合规提醒 ═══ -->
-  <h3 class="res-sec-title"><span class="zh">⑦ 合规提醒</span><span class="en">7 · Compliance note</span></h3>
+  <!-- ═══ 第 7 组 · 西湖大学五次编程作业对齐指南 ═══ -->
+  <h3 class="res-sec-title"><span class="zh">⑦ 西湖大学五次编程作业对齐指南</span><span class="en">7 · Westlake Assignments 1–5 Alignment</span></h3>
+  <p class="res-sec-sub"><span class="zh">全部 5 次作业共用同一 4×4 网格世界（禁区 s8, s10；目标 s12；r_boundary = r_forbidden = −1, r_target = +1, r_other = 0, γ = 0.9；代码里禁区按「弹回原地」实现）。下表只对齐数学概念、坐标约定与验图标准，不含任何可直接提交的代码。</span><span class="en">All 5 assignments share one 4×4 grid world (forbidden s8, s10; target s12; r_boundary = r_forbidden = −1, r_target = +1, r_other = 0, γ = 0.9; grid_world.py bounces on forbidden cells). This guide aligns math specs and sanity checks without giving away submittable code.</span></p>
+  <div class="res-grid">
+    <article class="res-card">
+      <div class="res-card-top"><span class="res-tag res-tag-official">Assignment 1</span><span class="res-meta">L1</span></div>
+      <h4 class="res-name"><span class="zh">环境配置与随机轨迹</span><span class="en">Environment Setup &amp; Trajectories</span></h4>
+      <p class="res-desc"><span class="zh">掌握 arguments.py 覆盖规则（4×4、禁区/目标位置、reward_step = 0）、代码动作列序（下右上左原 ≠ 书本 a1–a5）与 continuing 无限轨迹。</span><span class="en">Configure 4×4 params via arguments.py, match code action order (down/right/up/left/stay vs book a1–a5), and trace continuing rollouts.</span></p>
+      <div class="res-card-foot"><span class="res-host">index.html#sec-code</span><a class="res-link" href="index.html#sec-code"><span class="zh">进课堂 →</span><span class="en">Open →</span></a></div>
+    </article>
+    <article class="res-card">
+      <div class="res-card-top"><span class="res-tag res-tag-official">Assignment 2</span><span class="res-meta">L2</span></div>
+      <h4 class="res-name"><span class="zh">Bellman 闭式解与迭代评估</span><span class="en">Bellman Closed-Form vs Iterative</span></h4>
+      <p class="res-desc"><span class="zh">对随机/均匀策略列出 16×16 矩阵 (I − γP_π)⁻¹r_π 并与迭代法比对到 1e-6；注意目标格按「普通状态 + γ=0.9」建转移矩阵。</span><span class="en">Build the 16×16 matrix (I − γP_π)⁻¹r_π and verify iterative policy evaluation agrees to 1e-6 under the normal-target continuing convention.</span></p>
+      <div class="res-card-foot"><span class="res-host">index.html#sec-l2-solving</span><a class="res-link" href="index.html#sec-l2-solving"><span class="zh">进课堂 →</span><span class="en">Open →</span></a></div>
+    </article>
+    <article class="res-card">
+      <div class="res-card-top"><span class="res-tag res-tag-official">Assignment 3</span><span class="res-meta">L3–L4</span></div>
+      <h4 class="res-name"><span class="zh">值迭代与策略演化</span><span class="en">Value Iteration Evolution</span></h4>
+      <p class="res-desc"><span class="zh">验证压缩映射不动点收敛，绘制不同迭代轮次的状态值与贪心策略演变图，并对比不同 γ 与禁区惩罚权重下的行为差异。</span><span class="en">Track contraction convergence across iterations, plot intermediate v_k and greedy π_k arrows, and test γ/penalty sensitivity.</span></p>
+      <div class="res-card-foot"><span class="res-host">index.html#sec-l4-vi</span><a class="res-link" href="index.html#sec-l4-vi"><span class="zh">进课堂 →</span><span class="en">Open →</span></a></div>
+    </article>
+    <article class="res-card">
+      <div class="res-card-top"><span class="res-tag res-tag-official">Assignment 4</span><span class="res-meta">L5–L7</span></div>
+      <h4 class="res-name"><span class="zh">Off-policy Q-learning 与误差曲线</span><span class="en">Off-Policy Q-learning &amp; State Error</span></h4>
+      <p class="res-desc"><span class="zh">先用均匀随机策略采样一条长探索轨迹（保证每个 (s,a) 被充分访问），再用 Q-learning 离线学出最优策略并绘制 state value error 曲线。</span><span class="en">Generate a long exploratory episode under a uniform random behavior policy (full (s,a) coverage), run off-policy Q-learning, and plot state-value RMSE against v*.</span></p>
+      <div class="res-card-foot"><span class="res-host">index.html#sec-l7-qlearning</span><a class="res-link" href="index.html#sec-l7-qlearning"><span class="zh">进课堂 →</span><span class="en">Open →</span></a></div>
+    </article>
+    <article class="res-card">
+      <div class="res-card-top"><span class="res-tag res-tag-official">Assignment 5</span><span class="res-meta">L8</span></div>
+      <h4 class="res-name"><span class="zh">Deep Q-learning：别只看 Loss！</span><span class="en">Deep Q-learning: Loss vs Value Error</span></h4>
+      <p class="res-desc"><span class="zh">单隐层 100 神经元网络 + 目标网络 + 经验回放：必须同时画 TD loss 与真实 state value error 两条曲线——样本不足（如 100 步）时 loss 降到 0 但状态值依然失真！</span><span class="en">100-unit single-hidden-layer Q-net + target net + replay buffer: check BOTH TD loss and true state-value error — with only ~100 steps TD loss hits 0 while state values still fail!</span></p>
+      <div class="res-card-foot"><span class="res-host">index.html#sec-l8-dqn</span><a class="res-link" href="index.html#sec-l8-dqn"><span class="zh">进课堂 →</span><span class="en">Open →</span></a></div>
+    </article>
+  </div>
+
+  <!-- ═══ 第 8 组 · 合规提醒 ═══ -->
+  <h3 class="res-sec-title"><span class="zh">⑧ 合规提醒</span><span class="en">8 · Compliance note</span></h3>
   <div class="res-callout">
     <span class="mark" aria-hidden="true">⚠️</span>
     <div>
@@ -723,62 +636,26 @@ body {
 </main>
 
 <footer class="res-foot">
-  <span class="zh">资料索引 · 链接整理于 2026-09-15 · 返回<a href="index.html">课堂</a>或<a href="graph3d.html">知识星图</a></span>
-  <span class="en">Resources · links verified 2026-09-15 · back to the <a href="index.html">classroom</a> or the <a href="graph3d.html">constellation</a></span>
+  <span class="zh">资料索引 · 链接整理于 2026-09-15 · 2026-11 补全 A1–A5 对齐 · 返回<a href="index.html">课堂</a>或<a href="graph3d.html">知识星图</a></span>
+  <span class="en">Resources · links verified 2026-09-15 · A1–A5 map added 2026-11 · back to the <a href="index.html">classroom</a> or the <a href="graph3d.html">constellation</a></span>
 </footer>
 
+<script src="assets/js/course-config.js?v=20261118c"></script>
+<script src="assets/js/subpage-shell.js?v=20261118c"></script>
 <script>
 (function () {
   'use strict';
-
-  var THEME_KEY = 'rl-viz-theme';
-  var LANG_KEY = 'rl-viz-lang';
-
-  function lsGet(key) {
-    try { return localStorage.getItem(key); } catch (err) { return null; } // 隐私模式下用默认值
-  }
-  function lsSet(key, val) {
-    try { localStorage.setItem(key, val); } catch (err) { /* 隐私模式下静默 */ }
-  }
-
-  /* ── 主题 / 语言（照 assets/js/graph3d.js:220-240 同款机制，读写共享 localStorage 键） ── */
-  function setTheme(key) {
-    if (!key) return;
-    document.documentElement.dataset.theme = key;
-    lsSet(THEME_KEY, key);
-    document.querySelectorAll('.res-theme-btn').forEach(function (b) {
-      var on = b.dataset.theme === key;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
-  function setLang(key) {
-    var k = (key === 'zh' || key === 'en') ? key : 'both';
-    document.body.dataset.lang = k;
-    lsSet(LANG_KEY, k);
-    document.documentElement.lang = k === 'en' ? 'en' : 'zh-CN';
-    document.querySelectorAll('.res-lang-btn').forEach(function (b) {
-      var on = b.dataset.lang === k;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
-
   function init() {
-    var theme = lsGet(THEME_KEY) || 'chalk';
-    var lang = lsGet(LANG_KEY) || 'both';
-
-    document.querySelectorAll('.res-theme-btn').forEach(function (b) {
-      b.addEventListener('click', function () { setTheme(b.dataset.theme); });
-    });
-    document.querySelectorAll('.res-lang-btn').forEach(function (b) {
-      b.addEventListener('click', function () { setLang(b.dataset.lang); });
-    });
-
-    setTheme(theme);
-    setLang(lang);
+    if (window.SubpageShell) {
+      window.SubpageShell.mountTopbar({
+        el: '#sp-topbar',
+        activeId: 'resources',
+        zh: '资料索引',
+        en: 'Resources',
+      });
+      window.SubpageShell.initControls();
+    }
   }
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

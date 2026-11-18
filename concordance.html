@@ -3,24 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark light">
 <title>术语索引 · Concordance — RL 可视化课堂</title>
-<meta name="description" content="全书关键术语反向索引：46 条中英双语术语 → 十讲 88 小节中的全部出现位置。点击术语展开出现小节列表，逐条深链进课堂对应小节；支持按术语名或讲号过滤。">
+<meta name="description" content="全书关键术语反向索引：中英双语术语 → 十讲全书出现位置。点击术语展开出现小节列表，逐条深链进课堂对应小节；支持按术语名或讲号过滤。">
 <script>
 // 主题防闪烁：在样式表生效前定好 data-theme（与 index.html / resources.html 同款机制）
 try { document.documentElement.dataset.theme = localStorage.getItem('rl-viz-theme') || 'chalk'; } catch (e) {}
 // 静态资源版本戳：与站点一致，靠它穿透浏览器长缓存
-window.RLV_VERSION = '20260916b';
+window.RLV_VERSION = '20261118c';
 </script>
-<link rel="stylesheet" href="assets/css/main.css?v=20260916b">
+<link rel="stylesheet" href="assets/css/main.css?v=20261118c">
+<link rel="stylesheet" href="assets/css/subpage.css?v=20261118c">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
 <style>
 /* ═══════════════════════════════════════════════════════════════
-   术语索引（concordance）· 独立静态页（resources.html 同款骨架）
-   只写布局；颜色全部走 main.css 的 token（五主题自动成立），不写死色值
-   双语显隐靠 main.css 全局规则 + span.zh / span.en，页内不写语言规则
+   术语索引（concordance）· 独立静态页（顶栏走 subpage.css）
    ═══════════════════════════════════════════════════════════════ */
-
-[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -31,106 +29,6 @@ body {
   color: var(--ink);
   background: var(--bg);
 }
-
-/* ── 顶栏（res-topbar 同款手法） ── */
-.cc-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  height: 56px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  background: var(--topbar-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
-}
-.cc-nav { display: flex; gap: 4px; flex: none; }
-.cc-nav a {
-  color: var(--ink-2);
-  text-decoration: none;
-  font: 600 13px var(--font);
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  white-space: nowrap;
-  transition: all var(--t-fast) var(--ease);
-}
-.cc-nav a:hover { color: var(--ink); background: var(--bg-soft); border-color: var(--line); }
-.cc-heading {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  font: 700 16px var(--display);
-  color: var(--ink);
-  overflow: hidden;
-  white-space: nowrap;
-}
-.cc-heading .en { font: 500 12.5px var(--font); color: var(--ink-3); letter-spacing: .4px; }
-.cc-tools { flex: none; display: flex; align-items: center; gap: 10px; }
-
-.cc-lang {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-}
-.cc-lang-btn {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font: 600 12px var(--font);
-  color: var(--ink-2);
-  padding: 4px 11px;
-  border-radius: 99px;
-  transition: all var(--t-fast) var(--ease);
-}
-.cc-lang-btn:hover { color: var(--ink); }
-.cc-lang-btn.is-active { background: var(--surface); color: var(--accent-deep); box-shadow: var(--shadow-1); }
-
-.cc-themes {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-}
-.cc-theme-btn {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: transform var(--t-fast) var(--ease);
-}
-.cc-theme-btn:hover { transform: scale(1.14); }
-.cc-theme-btn.is-active { box-shadow: 0 0 0 2px var(--bg-soft), 0 0 0 4px var(--ink-3); }
-.cc-theme-dot {
-  display: block;
-  width: 13px;
-  height: 13px;
-  border-radius: 99px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
-}
-.dot-theme-chalk { background: var(--gold); }
-.dot-theme-swiss { background: var(--accent); }
-.dot-theme-quant { background: var(--cyan); }
-.dot-theme-forest { background: var(--green); }
-.dot-theme-classic { background: var(--violet); }
 
 /* ── 主体 ── */
 .cc-main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 40px 20px 64px; }
@@ -316,8 +214,6 @@ body {
 .cc-foot a:hover { color: var(--accent-deep); }
 
 @media (max-width: 720px) {
-  .cc-topbar { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 10px; gap: 8px; }
-  .cc-heading { order: 3; flex-basis: 100%; font-size: 14px; }
   .cc-main { padding: 26px 14px 48px; }
   .cc-term-alias { display: none; }
 }
@@ -326,29 +222,7 @@ body {
 
 <body data-lang="both">
 
-<header class="cc-topbar">
-  <nav class="cc-nav" aria-label="站点导航 / Site navigation">
-    <a href="index.html"><span class="zh">← 返回课堂</span><span class="en">← Classroom</span></a>
-    <a href="graph3d.html"><span class="zh">星图</span><span class="en">Graph</span></a>
-    <a href="lite.html"><span class="zh">笔记本</span><span class="en">Notebooks</span></a>
-    <a href="resources.html"><span class="zh">资料</span><span class="en">Resources</span></a>
-  </nav>
-  <h1 class="cc-heading"><span class="zh">术语索引 · 全书反查</span><span class="en">Concordance</span></h1>
-  <div class="cc-tools">
-    <div class="cc-lang" role="group" aria-label="Language / 语言">
-      <button type="button" class="cc-lang-btn" data-lang="both"><span class="zh">双语</span><span class="en">Both</span></button>
-      <button type="button" class="cc-lang-btn" data-lang="zh">中</button>
-      <button type="button" class="cc-lang-btn" data-lang="en">EN</button>
-    </div>
-    <div class="cc-themes" role="group" aria-label="Theme / 主题">
-      <button type="button" class="cc-theme-btn" data-theme="chalk" title="墨板 Chalkboard" aria-label="chalk"><span class="cc-theme-dot dot-theme-chalk"></span></button>
-      <button type="button" class="cc-theme-btn" data-theme="swiss" title="讲义 Swiss Notes" aria-label="swiss"><span class="cc-theme-dot dot-theme-swiss"></span></button>
-      <button type="button" class="cc-theme-btn" data-theme="quant" title="深空 Quant Dark" aria-label="quant"><span class="cc-theme-dot dot-theme-quant"></span></button>
-      <button type="button" class="cc-theme-btn" data-theme="forest" title="教科书 Forest" aria-label="forest"><span class="cc-theme-dot dot-theme-forest"></span></button>
-      <button type="button" class="cc-theme-btn" data-theme="classic" title="经典 Classic" aria-label="classic"><span class="cc-theme-dot dot-theme-classic"></span></button>
-    </div>
-  </div>
-</header>
+<header id="sp-topbar"></header>
 
 <main class="cc-main">
 
@@ -383,43 +257,12 @@ body {
   <span class="en">Concordance · built from the whole book · back to the <a href="index.html">classroom</a>, the <a href="graph3d.html">constellation</a> or <a href="resources.html">resources</a></span>
 </footer>
 
-<script src="assets/js/concordance-data.js"></script>
+<script src="assets/js/course-config.js?v=20261118c"></script>
+<script src="assets/js/subpage-shell.js?v=20261118c"></script>
+<script src="assets/js/concordance-data.js?v=20261118c"></script>
 <script>
 (function () {
   'use strict';
-
-  var THEME_KEY = 'rl-viz-theme';
-  var LANG_KEY = 'rl-viz-lang';
-
-  function lsGet(key) {
-    try { return localStorage.getItem(key); } catch (err) { return null; } // 隐私模式下用默认值
-  }
-  function lsSet(key, val) {
-    try { localStorage.setItem(key, val); } catch (err) { /* 隐私模式下静默 */ }
-  }
-
-  /* ── 主题 / 语言（照 resources.html 同款机制，读写共享 localStorage 键） ── */
-  function setTheme(key) {
-    if (!key) return;
-    document.documentElement.dataset.theme = key;
-    lsSet(THEME_KEY, key);
-    document.querySelectorAll('.cc-theme-btn').forEach(function (b) {
-      var on = b.dataset.theme === key;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
-  function setLang(key) {
-    var k = (key === 'zh' || key === 'en') ? key : 'both';
-    document.body.dataset.lang = k;
-    lsSet(LANG_KEY, k);
-    document.documentElement.lang = k === 'en' ? 'en' : 'zh-CN';
-    document.querySelectorAll('.cc-lang-btn').forEach(function (b) {
-      var on = b.dataset.lang === k;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
 
   /* ── 渲染术语网格 ── */
   var DATA = window.CONCORDANCE || null;
@@ -501,15 +344,16 @@ body {
   }
 
   function init() {
-    var theme = lsGet(THEME_KEY) || 'chalk';
-    var lang = lsGet(LANG_KEY) || 'both';
+    if (window.SubpageShell) {
+      window.SubpageShell.mountTopbar({
+        el: '#sp-topbar',
+        activeId: 'concordance',
+        zh: '术语索引 · 全书反查',
+        en: 'Concordance',
+      });
+      window.SubpageShell.initControls();
+    }
 
-    document.querySelectorAll('.cc-theme-btn').forEach(function (b) {
-      b.addEventListener('click', function () { setTheme(b.dataset.theme); });
-    });
-    document.querySelectorAll('.cc-lang-btn').forEach(function (b) {
-      b.addEventListener('click', function () { setLang(b.dataset.lang); });
-    });
     document.querySelectorAll('.cc-sort-btn').forEach(function (b) {
       b.addEventListener('click', function () {
         sortMode = b.dataset.sort === 'name' ? 'name' : 'hot';
@@ -539,9 +383,6 @@ body {
     } else {
       emptyBox.hidden = false;
     }
-
-    setTheme(theme);
-    setLang(lang);
   }
 
   if (document.readyState === 'loading') {

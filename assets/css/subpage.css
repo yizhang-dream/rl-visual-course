@@ -1,0 +1,312 @@
+/* ═══════════════════════════════════════════════════════════════
+   课程引擎 · 独立辅助页公共外壳样式 (subpage.css)
+   lite.html / concordance.html / resources.html / graph3d.html 共用。
+   颜色全部读 main.css 的五套主题 CSS 变量，双语显隐协同 body[data-lang]。
+   ═══════════════════════════════════════════════════════════════ */
+
+[hidden] { display: none !important; }
+
+/* ── 公共顶栏 ── */
+.sp-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  min-height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  background: var(--topbar-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.sp-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  flex-wrap: wrap;
+}
+
+.sp-nav a {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: var(--ink-2);
+  text-decoration: none;
+  font: 600 12.5px/1.2 var(--font);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.sp-nav a .en {
+  font: 600 10px/1.1 var(--mono);
+  color: var(--ink-3);
+  letter-spacing: 0.2px;
+}
+
+.sp-nav a:hover {
+  color: var(--ink);
+  background: var(--bg-soft);
+  border-color: var(--line);
+}
+
+.sp-nav a[aria-current="page"] {
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.sp-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font: 700 16px/1.25 var(--display);
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sp-heading .zh { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sp-heading .en { font: 500 12.5px var(--font); color: var(--ink-3); letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; }
+
+.sp-tools { flex: none; display: flex; align-items: center; gap: 10px; }
+
+.sp-lang {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+}
+
+.sp-lang-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: 600 12px var(--font);
+  color: var(--ink-2);
+  padding: 4px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+
+.sp-lang-btn:hover { color: var(--ink); }
+.sp-lang-btn.is-active { background: var(--surface); color: var(--accent-deep); box-shadow: var(--shadow-1); }
+
+/* 双语模式下，"双语/Both" 按钮仅展示短标签（中文名），避免 "双语Both" 粘连 */
+body[data-lang="both"] .sp-lang-btn[data-lang="both"] .en { display: none; }
+
+.sp-themes {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+}
+
+.sp-theme-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.sp-theme-btn:hover { transform: scale(1.14); }
+.sp-theme-btn.is-active { box-shadow: 0 0 0 2px var(--bg-soft), 0 0 0 4px var(--ink-3); }
+
+.sp-theme-dot {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.dot-theme-chalk   { background: var(--gold); }
+.dot-theme-swiss   { background: var(--accent); }
+.dot-theme-quant   { background: var(--cyan); }
+.dot-theme-forest  { background: var(--green); }
+.dot-theme-classic { background: var(--violet); }
+
+/* ── 全局双语对照防粘连规则（辅助页 inline / duo 元素）── */
+/* 段落类与按钮内的 .zh + .en：both 模式下明确分隔或竖排 */
+body[data-lang="both"] .sp-stack-bi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body[data-lang="both"] .sp-lead-bi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px 22px;
+}
+
+body[data-lang="both"] .sp-inline-bi .en::before,
+body[data-lang="both"] .res-stats .en::before,
+body[data-lang="both"] .nbl-lect .en::before,
+body[data-lang="both"] .nbl-diff .en::before,
+body[data-lang="both"] .res-tag .en::before,
+body[data-lang="both"] .res-meta .en::before,
+body[data-lang="both"] .cc-stats .en::before,
+body[data-lang="both"] .cc-empty .en::before,
+body[data-lang="both"] .res-table th .en::before,
+body[data-lang="both"] .res-total .en::before,
+body[data-lang="both"] .nbl-launch-note .en::before,
+body[data-lang="both"] .res-callout .en::before,
+body[data-lang="both"] .nbl-callout .en::before {
+  content: " · ";
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+body[data-lang="both"] .res-stats .en::before,
+body[data-lang="both"] .cc-stats .en::before,
+body[data-lang="both"] .res-callout .en::before,
+body[data-lang="both"] .nbl-callout .en::before {
+  content: "";
+  display: block;
+  margin-top: 4px;
+}
+
+/* 卡片底部按钮与标签竖排对齐，杜绝狭卡文字裁切（如 Open in Jupyte） */
+.nbl-open,
+.res-link,
+.nbl-launch,
+.cc-sort-btn,
+.nbl-min,
+.nbl-wip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.nbl-min { align-items: flex-start; text-align: left; }
+.nbl-open .en,
+.res-link .en,
+.nbl-launch .en,
+.cc-sort-btn .en,
+.nbl-min .en,
+.nbl-wip .en {
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+.nbl-lead,
+.res-lead,
+.cc-lead,
+.nbl-sec-title,
+.res-sec-title,
+.res-sec-sub,
+.nbl-title,
+.res-title,
+.cc-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nbl-title .en,
+.res-title .en,
+.cc-title .en {
+  font-size: 0.62em;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.nbl-sec-title .en,
+.res-sec-title .en,
+.res-sec-sub .en {
+  font-size: 0.85em;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.nbl-lead .en,
+.res-lead .en,
+.cc-lead .en {
+  font-size: 0.92em;
+  color: var(--ink-3);
+}
+
+.nbl-foot,
+.res-foot,
+.cc-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+/* 主区域防横向溢出 */
+.nbl-main, .res-main, .cc-main {
+  min-inline-size: 0;
+  overflow-x: clip;
+}
+
+/* 镜像站点回退徽章 */
+.sp-mirror-note {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font: 600 10.5px var(--font);
+  background: var(--gold-soft);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+@media (max-width: 920px) {
+  .sp-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .sp-nav {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .sp-nav::-webkit-scrollbar { display: none; }
+  .sp-heading {
+    order: 3;
+    flex-basis: 100%;
+    font-size: 14px;
+  }
+  .sp-tools { margin-left: auto; }
+}
+
+@media (max-width: 520px) {
+  .sp-themes { gap: 3px; padding: 3px 5px; }
+  .sp-theme-btn { width: 19px; height: 19px; }
+  .sp-lang-btn { padding: 4px 8px; font-size: 11.5px; }
+}

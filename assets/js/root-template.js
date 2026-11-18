@@ -7,13 +7,13 @@ window.ROOT_TEMPLATE = `
   <!-- ═══════════ 顶部栏 ═══════════ -->
   <header class="topbar">
     <div class="topbar-inner">
-      <button class="brand" @click="go('home')" aria-label="回到首页">
+      <button class="brand" @click="go('home')" :aria-label="brandCfg.homeAria">
         <span class="brand-logo">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.4" height="5.4" rx="1"/><rect x="15.6" y="3" width="5.4" height="5.4" rx="1"/><rect x="3" y="15.6" width="5.4" height="5.4" rx="1"/><rect x="15.6" y="15.6" width="5.4" height="5.4" rx="1" fill="currentColor" stroke="none"/><path d="M8.4 5.7h7.2M5.7 8.4v7.2M18.3 8.4v7.2M8.4 18.3h7.2"/></svg>
         </span>
         <span class="brand-text">
-          <strong>RL 可视化课堂</strong>
-          <em>Mathematical Foundation of RL · Visual Course</em>
+          <strong>{{ brandCfg.zh }}</strong>
+          <em>{{ brandCfg.subtitle }}</em>
         </span>
       </button>
 
@@ -181,12 +181,24 @@ window.ROOT_TEMPLATE = `
 
       <footer class="footer">
         <p class="bi-footer">
-          <span>基于 Shiyu Zhao《Mathematical Foundation of Reinforcement Learning》全书十讲与西湖大学 IUSLab 网格世界代码制作 · 仅用于学习</span>
-          <span>Built on all ten chapters of "Mathematical Foundation of Reinforcement Learning" and the IUSLab grid-world code, Westlake University · For study only</span>
+          <span>{{ footerCfg.credit.zh }}</span>
+          <span>{{ footerCfg.credit.en }}</span>
         </p>
         <p class="bi-footer" style="margin-top:5px">
-          <span><a class="footer-link" href="graph3d.html">知识星图 · 3D 全书知识网络</a> · <a class="footer-link" href="lite.html">笔记本实验室 · 浏览器里跑 Jupyter</a> · <a class="footer-link" href="resources.html">资料索引 · 官方视频与全书资源</a> · <a class="footer-link" href="concordance.html">术语索引 · 全书反查</a> · <a class="footer-link" href="https://github.com/yizhang-dream/rl-visual-course/blob/main/NOTICE.md" target="_blank" rel="noopener">开源协议</a></span>
-          <span><a class="footer-link" href="graph3d.html">Knowledge Constellation</a> · <a class="footer-link" href="lite.html">Notebook Lab</a> · <a class="footer-link" href="resources.html">Resources</a> · <a class="footer-link" href="concordance.html">Concordance</a> · <a class="footer-link" href="https://github.com/yizhang-dream/rl-visual-course/blob/main/NOTICE.md" target="_blank" rel="noopener">License</a></span>
+          <span>
+            <template v-for="(p,pi) in auxPageLinks" :key="p.id">
+              <span v-if="pi > 0"> · </span>
+              <a class="footer-link" :href="p.href">{{ p.zh }}</a>
+            </template>
+            <span v-if="footerCfg.licenseHref"> · <a class="footer-link" :href="footerCfg.licenseHref" target="_blank" rel="noopener">{{ footerCfg.licenseLabel.zh }}</a></span>
+          </span>
+          <span>
+            <template v-for="(p,pi) in auxPageLinks" :key="'en'+p.id">
+              <span v-if="pi > 0"> · </span>
+              <a class="footer-link" :href="p.href">{{ p.en }}</a>
+            </template>
+            <span v-if="footerCfg.licenseHref"> · <a class="footer-link" :href="footerCfg.licenseHref" target="_blank" rel="noopener">{{ footerCfg.licenseLabel.en }}</a></span>
+          </span>
         </p>
       </footer>
     </main>

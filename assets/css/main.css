@@ -5,6 +5,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 :root {
+  color-scheme: light;
   /* 色板：学术浅色 + 书中配色 */
   --bg: #f6f8fa;
   --bg-soft: #eef1f5;
@@ -145,9 +146,10 @@ body {
 }
 
 /* ─────────────── 布局骨架 ─────────────── */
-.shell { display: flex; padding-top: var(--topbar-h); height: 100vh; }
+.shell { display: flex; padding-top: var(--topbar-h); height: 100vh; height: 100dvh; }
 .sidebar {
-  width: var(--sidebar-w); flex: none; height: 100%; overflow-y: auto;
+  width: var(--sidebar-w); flex: none; min-inline-size: 0; height: 100%; overflow-y: auto;
+  overscroll-behavior: contain;
   border-right: 1px solid var(--line); background: var(--surface);
   padding: 18px 14px 40px;
 }
@@ -196,7 +198,8 @@ body {
 .sidebar-mask { display: none; }
 
 .content {
-  flex: 1; height: 100%; overflow-y: auto; scroll-behavior: smooth;
+  flex: 1; min-inline-size: 0; height: 100%; overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain; scroll-behavior: smooth;
   padding: 34px clamp(20px, 4.5vw, 64px) 20px;
 }
 .content-inner, .lesson-section, .home-hero > *, .course-map, .how-to-use {
@@ -227,7 +230,21 @@ body[data-lang="en"] .bi-footer span:first-child { display: none; }
   body[data-lang="both"] .du-line { display: block; }
 }
 .bi.duo { gap: 4px; }
+.bi.duo > * { min-inline-size: 0; }
 .du-line { display: block; }
+.code-intro {
+  margin: 12px 16px 4px; padding: 10px 14px; font-size: 13.5px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--code-ink) 7%, transparent);
+  color: var(--code-ink);
+}
+.code-intro .zh { color: var(--code-ink); }
+.code-intro .en { color: color-mix(in srgb, var(--code-ink) 78%, transparent); }
+.reason-q {
+  margin: 10px 0 0; padding: 8px 12px; font-size: 13.5px;
+  border-left: 3px solid var(--gold); background: var(--gold-soft);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
 
 strong { color: var(--accent-deep); font-weight: 700; }
 .em-zh { color: var(--ink); font-weight: 700; }
@@ -367,8 +384,8 @@ sub, sup { font-size: .68em; }
 }
 .lab-title::before { content: "▶"; font-size: 9px; color: var(--accent); }
 .lab-body { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
-.lab-stage { flex: 0 0 auto; }
-.lab-side { flex: 1 1 300px; min-width: 270px; }
+.lab-stage { flex: 0 0 auto; max-width: 100%; }
+.lab-side { flex: 1 1 300px; min-width: min(270px, 100%); min-inline-size: 0; max-width: 100%; }
 
 .btn {
   appearance: none; border: 1px solid var(--line-strong);
@@ -577,15 +594,21 @@ table.data-table { border-collapse: collapse; width: 100%; font-size: 13px; back
 .mp-prob { font: 700 10.5px var(--mono); fill: var(--ink-3); }
 
 /* ─────────────── 代码精讲 ─────────────── */
-.code-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0; }
+.code-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 6px; margin-bottom: 0; }
 .code-tab {
+  position: relative; flex: none;
   border: 1px solid var(--line); border-bottom: 0; cursor: pointer;
   background: var(--bg-soft); color: var(--ink-2);
   font: 600 12.5px var(--mono); padding: 8px 15px;
-  border-radius: 10px 10px 0 0;
+  border-radius: 10px 10px 0 0; white-space: nowrap;
   transition: all var(--t-fast) var(--ease);
 }
 .code-tab.active { background: var(--code-bg); color: var(--on-code); border-color: var(--code-bg); }
+.code-tab.active::after,
+.code-tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 0;
+  border-block-end: 3px solid var(--accent);
+}
 .code-panel {
   background: var(--code-bg); border-radius: 0 var(--radius) var(--radius) var(--radius);
   padding: 0; overflow: hidden; margin-bottom: 18px;
@@ -756,7 +779,7 @@ html[data-theme="quant"] .hero-title .grad { color: var(--accent); text-shadow: 
 html[data-theme="forest"] .hero-title .grad { color: var(--accent); font-style: italic; }
 .hero-sub { font-size: 16.5px; color: var(--ink-2); max-width: 760px; margin: 0 0 6px; }
 .hero-sub-en { font-size: 14px; color: var(--ink-3); max-width: 760px; margin: 0 0 24px; }
-.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 34px; }
+.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 34px; }
 .hero-stats { display: flex; flex-wrap: wrap; gap: 13px; }
 .hero-stat {
   border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
@@ -1001,8 +1024,9 @@ body[data-lang="en"] .fill-line.zh { display: none; }
 /* ─────────────── 定理推导 DerivationLab ───────────────
    走步卡复用 .reason-* / .fill-opts 体系；颜色只用既有 token，五主题通用；
    .deriv-tex 是 KaTeX display 容器，行高与横向滚动都留足。 */
-.deriv-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
+.deriv-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 8px; margin: 2px 0 12px; padding-bottom: 2px; }
 .deriv-tab {
+  position: relative; flex: none; white-space: nowrap;
   appearance: none; cursor: pointer;
   display: inline-flex; align-items: baseline; gap: 7px;
   font: 600 12.5px var(--font); color: var(--ink-2);
@@ -1012,6 +1036,11 @@ body[data-lang="en"] .fill-line.zh { display: none; }
 }
 .deriv-tab:hover { border-color: var(--accent); }
 .deriv-tab.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); }
+.deriv-tab.active::after,
+.deriv-tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px;
+  border-block-end: 3px solid var(--accent);
+}
 .deriv-tab.done { border-color: color-mix(in srgb, var(--green) 45%, transparent); }
 .deriv-tab .en { font-size: 10.5px; color: var(--ink-3); }
 .deriv-done { font: 800 11px var(--mono); color: var(--green); }
@@ -1077,6 +1106,7 @@ body[data-lang="en"] .fill-line.zh { display: none; }
 
 /* ── 01 墨板 Chalkboard：深板岩绿 + 粉笔 ── */
 html[data-theme="chalk"] {
+  color-scheme: dark;
   --bg: #16241f;
   --bg-soft: #1c2c26;
   --surface: #1b2a24;
@@ -1118,6 +1148,7 @@ html[data-theme="chalk"] {
 
 /* ── 02 讲义 Swiss Notes：纸白 + 克莱因蓝 ── */
 html[data-theme="swiss"] {
+  color-scheme: light;
   --bg: #f7f7f3;
   --bg-soft: #edede7;
   --surface: #ffffff;
@@ -1161,6 +1192,7 @@ html[data-theme="swiss"] {
 
 /* ── 03 深空 Quant Dark：墨蓝 + 电光青 ── */
 html[data-theme="quant"] {
+  color-scheme: dark;
   --bg: #0a0f1c;
   --bg-soft: #101830;
   --surface: #0f1730;
@@ -1204,6 +1236,7 @@ html[data-theme="quant"] {
 
 /* ── 04 教科书 Forest：暖纸 + 森林绿 + 衬线 ── */
 html[data-theme="forest"] {
+  color-scheme: light;
   --bg: #f6f3ea;
   --bg-soft: #ede8d9;
   --surface: #fffdf6;
@@ -1649,6 +1682,9 @@ html[data-theme] .reveal.in { transform: none; }
 .home-hero.hero-in .hero-cta .btn:nth-child(1) { animation-delay: .85s; animation-duration: .35s; }
 .home-hero.hero-in .hero-cta .btn:nth-child(2) { animation-delay: .92s; animation-duration: .35s; }
 .home-hero.hero-in .hero-cta .btn:nth-child(3) { animation-delay: .99s; animation-duration: .35s; }
+.home-hero.hero-in .hero-cta .btn:nth-child(4) { animation-delay: 1.06s; animation-duration: .35s; }
+.home-hero.hero-in .hero-cta .btn:nth-child(5) { animation-delay: 1.13s; animation-duration: .35s; }
+.home-hero.hero-in .hero-cta .btn:nth-child(6) { animation-delay: 1.20s; animation-duration: .35s; }
 .home-hero.hero-in .hero-stat:nth-child(1) { animation-delay: 1.00s; animation-duration: .4s; }
 .home-hero.hero-in .hero-stat:nth-child(2) { animation-delay: 1.07s; animation-duration: .4s; }
 .home-hero.hero-in .hero-stat:nth-child(3) { animation-delay: 1.14s; animation-duration: .4s; }

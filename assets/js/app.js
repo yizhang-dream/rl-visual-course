@@ -4,25 +4,36 @@
 (function () {
   const { createApp } = Vue;
   const D = window.DATA;
+  const CFG = window.COURSE_CONFIG || {};
+  const CFG_ID = CFG.id || 'rl-viz';
+  const fmtMath = (window.RLV && window.RLV.fmtMath) ? window.RLV.fmtMath : (s => String(s == null ? '' : s));
 
-  // 主题清单（与 main.css 的 html[data-theme] 块一一对应）
-  const THEMES = [
+  // 主题清单（由 COURSE_CONFIG.themes 声明，与 main.css 的 html[data-theme] 一一对应）
+  const THEMES = Array.isArray(CFG.themes) && CFG.themes.length ? CFG.themes : [
     { key: 'chalk',   label: '墨板 Chalkboard',  dot: '#ffd76a' },
     { key: 'swiss',   label: '讲义 Swiss Notes', dot: '#2138e0' },
     { key: 'quant',   label: '深空 Quant Dark',  dot: '#3ce6c2' },
     { key: 'forest',  label: '教科书 Forest',    dot: '#2e6b45' },
     { key: 'classic', label: '经典 Classic',     dot: '#3e6fe0' },
   ];
+  const THEME_KEY = CFG_ID + '-theme';
+  const LANG_KEY = CFG_ID + '-lang';
+  const VISITED_KEY = CFG_ID + '-visited';
+
   function loadTheme() {
     try {
-      const t = localStorage.getItem('rl-viz-theme');
+      const t = localStorage.getItem(THEME_KEY);
       if (THEMES.some(x => x.key === t)) return t;
     } catch { /* localStorage 不可用（隐私模式等）→ 落到默认主题 */ }
-    return document.documentElement.dataset.theme || 'chalk';
+    return document.documentElement.dataset.theme || CFG.defaultTheme || 'chalk';
+  }
+  function loadLang() {
+    try {
+      return localStorage.getItem(LANG_KEY) || CFG.defaultLang || 'both';
+    } catch { return CFG.defaultLang || 'both'; }
   }
 
   // 已读小节持久化（file:// 隐私模式下 localStorage 可能抛异常，全部包 try/catch）
-  const VISITED_KEY = 'rl-viz-visited';
   function loadVisited() {
     try {
       const arr = JSON.parse(localStorage.getItem(VISITED_KEY) || '[]');
@@ -33,14 +44,15 @@
     try { localStorage.setItem(VISITED_KEY, JSON.stringify([...set])); } catch { /* 写不进（隐私模式）就不记 */ }
   }
 
-  // 双语段落渲染：中文 + 英文（CSS 控制显示模式）
+  // 双语段落渲染：中文 + 英文（自动把 $...$ 转为 fx-inline KaTeX，CSS 控制显示模式）
   const fmt = (blk) =>
-    `<span class="zh du-line">${blk.zh}</span><span class="en du-line">${blk.en}</span>`;
+    `<span class="zh du-line">${fmtMath(blk.zh)}</span><span class="en du-line">${fmtMath(blk.en)}</span>`;
 
   const ICONS = { key: '🔑', warn: '⚠️', danger: '🚫', idea: '💡', done: '✅' };
 
   // 页面标题（SEO：路由切换时同步 document.title / og:title）
-  const HOME_TITLE = 'RL 可视化课堂 · 全书十讲 | RL Visual Classroom · Mathematical Foundation of RL';
+  const HOME_TITLE = (CFG.brand && CFG.brand.homeTitle)
+    || 'RL 可视化课堂 · 全书十讲 | RL Visual Classroom · Mathematical Foundation of RL';
   function setOgTitle(content) {
     try {
       const el = document.head.querySelector('meta[property="og:title"]');
@@ -53,7 +65,7 @@
     data: () => ({
       section: 'home',            // 'home' | 'lesson'
       activeId: 'grid-world',
-      lang: localStorage.getItem('rl-viz-lang') || 'both',
+      lang: loadLang(),
       visited: loadVisited(),
       sidebarOpen: false,
       scrollPct: 0,
@@ -65,6 +77,27 @@
       _observer: null,
     }),
     computed: {
+      brandCfg() {
+        return CFG.brand || {
+          zh: 'RL 可视化课堂',
+          subtitle: 'Mathematical Foundation of RL · Visual Course',
+          homeAria: '回到首页',
+          lessonTitleSuffix: 'RL 可视化课堂',
+        };
+      },
+      footerCfg() {
+        return CFG.footer || {
+          credit: {
+            zh: '基于 Shiyu Zhao《Mathematical Foundation of Reinforcement Learning》全书十讲与西湖大学 IUSLab 网格世界代码制作 · 仅用于学习',
+            en: 'Built on all ten chapters of "Mathematical Foundation of Reinforcement Learning" and the IUSLab grid-world code, Westlake University · For study only',
+          },
+          licenseHref: 'https://github.com/yizhang-dream/rl-visual-course/blob/main/NOTICE.md',
+          licenseLabel: { zh: '开源协议', en: 'License' },
+        };
+      },
+      auxPageLinks() {
+        return (Array.isArray(CFG.auxPages) ? CFG.auxPages : []).filter(p => p.id !== 'classroom');
+      },
       langModes() { return D.langModes; },
       navGroups() {
         return D.navGroups.filter(g => !this.lectureFilter || g.lecture === this.lectureFilter);
@@ -84,7 +117,7 @@
     },
     methods: {
       fmt,
-      bi(zh, en) { return `<span class="zh du-line">${zh}</span><span class="en du-line">${en}</span>`; },
+      bi(zh, en) { return `<span class="zh du-line">${fmtMath(zh)}</span><span class="en du-line">${fmtMath(en)}</span>`; },
       iconFor(v) { return ICONS[v] || '🔑'; },
       // ── KaTeX 公式渲染：当前 DOM 里所有 [data-tex] 落地后逐个渲染 ──
       // 触发点：applyRoute 渲染完成 + lectureFilter 切讲（sections 随筛选重建）。
@@ -127,14 +160,14 @@
       },
       setLang(k) {
         this.lang = k;
-        try { localStorage.setItem('rl-viz-lang', k); } catch { /* 写不进就本次会话不记 */ }
+        try { localStorage.setItem(LANG_KEY, k); } catch { /* 写不进就本次会话不记 */ }
         document.body.dataset.lang = k;
         document.documentElement.lang = k === 'en' ? 'en' : 'zh-CN';
       },
       setTheme(k) {
         this.theme = k;
         document.documentElement.dataset.theme = k;
-        try { localStorage.setItem('rl-viz-theme', k); } catch { /* 写不进就本次会话不记 */ }
+        try { localStorage.setItem(THEME_KEY, k); } catch { /* 写不进就本次会话不记 */ }
       },
       // ── hash 路由（按讲懒加载版）─────────────────────────────
       // go() 只写地址栏；状态同步统一走 syncFromHash → applyRoute，
@@ -207,7 +240,8 @@
         // SEO：单讲视图标题同步为「L讲号 讲名 · RL 可视化课堂」
         const lecMeta = D.otherLectures.find(l => l.no === grp.lecture);
         if (lecMeta) {
-          const t = 'L' + lecMeta.no + ' ' + lecMeta.zh + ' · RL 可视化课堂';
+          const suffix = (CFG.brand && CFG.brand.lessonTitleSuffix) || 'RL 可视化课堂';
+          const t = 'L' + lecMeta.no + ' ' + lecMeta.zh + ' · ' + suffix;
           document.title = t;
           setOgTitle(t);
         }
@@ -384,6 +418,11 @@
           setTimeout(() => {
             queued = false;
             if (window.RLV && window.RLV.enhanceLabs) window.RLV.enhanceLabs(root);
+            const hasPendingTex = Array.prototype.some.call(
+              root.querySelectorAll('[data-tex]'),
+              el => !el.querySelector('.katex')
+            );
+            if (hasPendingTex) this.renderFormulas();
           }, 0);
         });
         this._labObs.observe(root, { childList: true, subtree: true });

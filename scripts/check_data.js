@@ -15,6 +15,7 @@ eval(fs.readFileSync('assets/vendor/vue.global.prod.js', 'utf8'));
 globalThis.Vue = (typeof Vue !== 'undefined') ? Vue : globalThis.Vue;
 if (!globalThis.Vue) { console.log('FAIL  Vue failed to load'); process.exit(1); }
 
+eval(fs.readFileSync(path.join('assets', 'js', 'course-config.js'), 'utf8'));
 eval(fs.readFileSync(path.join('assets', 'js', 'data.js'), 'utf8'));
 for (const f of fs.readdirSync(path.join('assets', 'js')).filter(f => /^data-l\d+\.js$/.test(f)).sort()) {
   eval(fs.readFileSync(path.join('assets', 'js', f), 'utf8'));
@@ -199,11 +200,119 @@ for (const src of Object.keys(derivBanks).sort()) {
   });
 }
 
-// katex 统一门禁：公式块与推导 step/choice tex 的所有 renderOne 都已执行完
-// （fillSets 不含 tex），texErrors 非空即 FAIL → exit 1。
+// ── 6. 课程引擎契约、Widget 计数量化、内联 $...$ KaTeX 与中文引号门禁 ──
+const cfg = window.COURSE_CONFIG;
+if (!cfg || !cfg.id || !cfg.version || !Array.isArray(cfg.themes) || !cfg.themes.length || !Array.isArray(cfg.auxPages) || !cfg.auxPages.length) {
+  failMsg('COURSE_CONFIG 缺失关键字段 (id/version/themes/auxPages)');
+}
+
+// 6a. codeFiles / codeFileSets intro 必须为 { zh, en } 非空串
+for (const [label, arr] of [['codeFiles', D.codeFiles], ...Object.entries(D.codeFileSets || {}).map(([k, v]) => [`codeFileSets[${k}]`, v])]) {
+  if (!Array.isArray(arr) || !arr.length) { failMsg(`${label} 为空`); continue; }
+  arr.forEach((f, idx) => {
+    if (!f || !f.intro || typeof f.intro !== 'object' || !String(f.intro.zh || '').trim() || !String(f.intro.en || '').trim()) {
+      failMsg(`${label}[${idx}] intro 必须为非空 {zh,en} 对象`);
+    }
+  });
+}
+
+// 6b. reasoning / reasoningSets 非空 question 必须为 { zh, en }；reasoningClosings 含 l1..l10
+for (const [label, arr] of [['reasoning', D.reasoning], ...Object.entries(D.reasoningSets || {}).map(([k, v]) => [`reasoningSets[${k}]`, v])]) {
+  if (!Array.isArray(arr) || !arr.length) { failMsg(`${label} 为空`); continue; }
+  arr.forEach((st, idx) => {
+    if (st && st.question != null) {
+      if (typeof st.question !== 'object' || !String(st.question.zh || '').trim() || !String(st.question.en || '').trim()) {
+        failMsg(`${label}[${idx}] question 必须为 {zh,en} 对象（现在为 ${typeof st.question}）`);
+      }
+    }
+  });
+}
+for (let no = 1; no <= 10; no++) {
+  const cl = D.reasoningClosings && D.reasoningClosings['l' + no];
+  if (!cl || !String(cl.zh || '').trim() || !String(cl.en || '').trim()) {
+    failMsg(`D.reasoningClosings.l${no} 缺失非空 {zh,en}`);
+  }
+}
+
+// 6c. LECTURES[no].widgets 精确等于各讲除 concept-chain/notebook-bridge/official-videos 外的 widget 块数
+const EXCLUDED_W = new Set(['concept-chain', 'notebook-bridge', 'official-videos']);
+const widgetByLec = new Map();
+for (const g of D.navGroups || []) {
+  let c = widgetByLec.get(g.lecture) || 0;
+  for (const it of g.items || []) {
+    const s = D.sections[it.id];
+    if (!s) continue;
+    for (const b of s.blocks || []) {
+      if (b && b.t === 'widget' && !EXCLUDED_W.has(b.component)) c++;
+    }
+  }
+  widgetByLec.set(g.lecture, c);
+}
+for (const l of D.otherLectures || []) {
+  const actual = widgetByLec.get(l.no) || 0;
+  if (l.widgets !== actual) {
+    failMsg(`LECTURES L${l.no} widgets=${l.widgets} 与实际统计=${actual} 不一致`);
+  }
+}
+
+// 6d. 冷首页 0-KaTeX 守卫：COURSE_CONFIG / otherLectures / navGroups / navClusters 不得包含 $
+const checkNoDollar = (val, p) => {
+  if (typeof val === 'string') {
+    if (val.includes('$')) failMsg(`冷首页禁区出现 $: ${p} -> ${val.slice(0, 80)}`);
+  } else if (Array.isArray(val)) val.forEach((x, i) => checkNoDollar(x, `${p}[${i}]`));
+  else if (val && typeof val === 'object') Object.entries(val).forEach(([k, v]) => checkNoDollar(v, `${p}.${k}`));
+};
+checkNoDollar(cfg, 'COURSE_CONFIG');
+checkNoDollar(D.otherLectures, 'D.otherLectures');
+checkNoDollar(D.navGroups, 'D.navGroups');
+checkNoDollar(D.navClusters, 'D.navClusters');
+
+// 6e. 全库内联 $...$ KaTeX 严格校验 + 中文直双引号校验
+let inlineChecked = 0;
+const validateInlineStr = (str, where) => {
+  if (typeof str !== 'string') return;
+  let masked = str.replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, '').replace(/<[^>]+>/g, '');
+  // 校验所有 $...$ 片段（跳过 $...$ 后再查直双引号）
+  masked = masked.replace(/\$([^$\n]+)\$/g, (_, tex) => {
+    try {
+      katex.renderToString(tex, { displayMode: false, throwOnError: true, trust: true, strict: 'ignore' });
+      inlineChecked++;
+    } catch (e) {
+      texErrors.push(`  [inline] ${where} (${tex.slice(0, 40)}) → ${e.message.slice(0, 120)}`);
+    }
+    return '';
+  });
+  return masked;
+};
+
+const walkCheckText = (val, p, isZh) => {
+  if (typeof val === 'string') {
+    const rest = validateInlineStr(val, p);
+    if (isZh && !/\.code\b|\.file\b|\.tab\b/.test(p) && typeof rest === 'string') {
+      const m = rest.match(/"[^"\n\r]*[\u4e00-\u9fff][^"\n\r]*"/);
+      if (m) failMsg(`zh 正文出现未转化英文直双引号: ${p} -> ${m[0].slice(0, 60)}`);
+    }
+  } else if (Array.isArray(val)) {
+    val.forEach((x, i) => walkCheckText(x, `${p}[${i}]`, isZh));
+  } else if (val && typeof val === 'object') {
+    Object.entries(val).forEach(([k, v]) => walkCheckText(v, `${p}.${k}`, k === 'zh' ? true : (k === 'en' ? false : isZh)));
+  }
+};
+walkCheckText(D.sections, 'sections', false);
+walkCheckText(D.qa, 'qa', false);
+walkCheckText(D.qaSets, 'qaSets', false);
+walkCheckText(D.reasoning, 'reasoning', false);
+walkCheckText(D.reasoningSets, 'reasoningSets', false);
+walkCheckText(D.fillSets, 'fillSets', false);
+walkCheckText(D.derivationSets, 'derivationSets', false);
+walkCheckText(D.codeFiles, 'codeFiles', false);
+walkCheckText(D.codeFileSets, 'codeFileSets', false);
+
+// katex 统一门禁：公式块、内联 $...$ 与推导 step/choice tex 的所有 renderOne 都已执行完，
+// texErrors 非空即 FAIL → exit 1。
 if (texErrors.length) failMsg(`katex strict render failures: ${texErrors.length}\n` + texErrors.join('\n'));
 
-console.log(`sections: ${sectionIds.length} · components: ${compCount} · formula blocks: ${formulas} · katex snippets rendered: ${rendered}, failures: ${texErrors.length} · fill sets: ${fillChecked} · derivation sets: ${derivChecked}`);
+console.log(`sections: ${sectionIds.length} · components: ${compCount} · formula blocks: ${formulas} · katex snippets rendered: ${rendered} (inline: ${inlineChecked}), failures: ${texErrors.length} · fill sets: ${fillChecked} · derivation sets: ${derivChecked}`);
 if (fail) {
   console.log(`\n${fail} FAILED`);
   process.exit(1);

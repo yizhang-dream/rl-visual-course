@@ -62,6 +62,9 @@ const TERMS = [
   { zh: '随机近似', en: 'Stochastic approximation', alias: ['随机近似', 'Robbins'] },
   { zh: '随机梯度下降（SGD）', en: 'Stochastic gradient descent (SGD)', alias: ['\\bSGD\\b', '随机梯度'] },
   { zh: '不动点', en: 'Fixed point', alias: ['不动点'] },
+  { zh: '平稳分布', en: 'Stationary distribution', alias: ['平稳分布', 'stationary distribution'] },
+  { zh: '投影贝尔曼误差（PBE）', en: 'Projected Bellman error', alias: ['投影 Bellman', 'J_\\{?PBE\\}?', 'projected Bellman'] },
+  { zh: '最优基线', en: 'Optimal baseline', alias: ['最优基线', 'optimal baseline'] },
 ];
 
 /* ═════════ 加载站点数据（stub 模式：站点文件是浏览器全局脚本） ═════════ */
@@ -100,7 +103,7 @@ function zhTextOf(sec) {
     if (v && typeof v === 'object') { for (const k of Object.keys(v)) walk(v[k], k); }
   };
   for (const b of sec.blocks || []) walk(b, '');
-  return parts.join('\n').replace(/<[^>]+>/g, '');
+  return parts.join('\n').replace(/data-tex="([^"]*)"/g, ' $1 ').replace(/<[^>]+>/g, '');
 }
 const texts = {};
 for (const id of meta.keys()) texts[id] = zhTextOf(D.sections[id]);

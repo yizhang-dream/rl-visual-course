@@ -879,6 +879,89 @@
     setup() { return { bi }; },
   };
 
+  /* ---------- L1 专属：4×4 坐标映射器 + 转移短路分支表 + 动作序对照 ---------- */
+  const L1CodeGuide = {
+    name: 'L1CodeGuide',
+    components: { GridBoard: GB() },
+    data: () => ({ coordSel: 8 }),
+    computed: {
+      coordInfo() {
+        const { r, c } = s2rc(this.coordSel, 4);
+        return { r: r + 1, c: c + 1, x: c, y: r };
+      },
+      trace() { return D.traceBranches || []; },
+    },
+    setup() { return { bi }; },
+    template: `
+    <div>
+      <h3 class="sub"><span v-html="bi('坐标映射器：书编号 ↔ 代码坐标','Coordinate mapper: book index ↔ code coords')"></span></h3>
+      <div class="lab">
+        <div class="lab-body" style="align-items:center">
+          <div class="lab-stage" style="max-width:280px">
+            <grid-board :size="4" :forbidden="[8,10]" :target="12" :start="1" :selected="coordSel" clickable @cell="coordSel=$event" :labels="true"/>
+          </div>
+          <div class="lab-side">
+            <div class="ctl-row">
+              <select class="sel" v-model.number="coordSel" :aria-label="$root.lang === 'en' ? 'Select state' : '选择状态'">
+                <option v-for="s in 16" :key="s" :value="s">{{'s'+s}}</option>
+              </select>
+            </div>
+            <div class="coord-math">
+              <div class="cm-row"><span class="coord-badge">s{{coordSel}}</span> → (r, c) = ({{coordInfo.r}}, {{coordInfo.c}}) <span style="color:var(--ink-3)">// <span v-html="bi('第 r 行第 c 列（从 1 数）','1-based row, col')"></span></span></div>
+              <div class="cm-row"><span class="coord-badge">s{{coordSel}}</span> → <span class="cm-out">(x, y) = ({{coordInfo.x}}, {{coordInfo.y}})</span> <span style="color:var(--ink-3)">// 0-based, x→右 right, y→下 down</span></div>
+              <div class="cm-row" style="font-family:var(--mono); font-size:13px">x = (i−1) % 4 &nbsp;·&nbsp; y = (i−1) // 4 &nbsp;·&nbsp; i = y·4 + x + 1</div>
+            </div>
+            <p class="bi duo" style="font-size:13px;color:var(--ink-3);margin:10px 0 0" v-html="bi(
+              's8 → (3,1)、s10 → (1,2)、s12 → (3,2)。老师代码画图时 invert_yaxis() 把 y 轴翻转，画出来才和书一致。',
+              's8 → (3,1), s10 → (1,2), s12 → (3,2). The teacher’s code calls invert_yaxis() so the plot matches the book.')"></p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub"><span v-html="bi('核心函数逐分支精读：_get_next_state_and_reward','Branch-by-branch: _get_next_state_and_reward')"></span></h3>
+      <div class="data-table-wrap" tabindex="0" role="region" :aria-label="$root.lang === 'en' ? 'Transition branches' : '转移分支表'">
+        <table class="data-table trace-table">
+          <thead><tr>
+            <th>#</th><th v-html="bi('命中条件（按顺序短路）','matched condition (short-circuit order)')"></th>
+            <th v-html="bi('动作结果','resulting motion')"></th><th>reward</th><th v-html="bi('书上的情形','book case')"></th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="(b,i) in trace" :key="i">
+              <td class="row-head">{{i+1}}</td>
+              <td style="text-align:left; font-size:12px">{{ b.cond }}</td>
+              <td style="font-size:12px"><span v-html="bi(b.res.zh, b.res.en)"></span></td>
+              <td :class="b.rw==='reward_target' ? 'sym-t' : 'sym-f'">{{ b.rw }}</td>
+              <td style="font-size:12px">{{ b.case }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="bi duo" style="font-size:13px;color:var(--ink-3);margin-top:6px" v-html="bi(
+        'if/elif 是短路求值：一个动作只会命中第一个满足的分支——分支顺序即优先级：边界 &gt; 目标 &gt; 禁区 &gt; 普通。',
+        'if/elif short-circuits: an action hits only the first matching branch — order is priority: boundary &gt; target &gt; forbidden &gt; normal.')"></p>
+
+      <h3 class="sub"><span v-html="bi('动作顺序对照：书 vs 代码','Action order: book vs code')"></span></h3>
+      <div class="data-table-wrap" tabindex="0" role="region" :aria-label="$root.lang === 'en' ? 'Action ordering comparison' : '动作顺序对照表'">
+        <table class="data-table">
+          <thead><tr><th></th><th>col 1</th><th>col 2</th><th>col 3</th><th>col 4</th><th>col 5</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="row-head">书 Book</td>
+              <td>a1 up 上</td><td>a2 right 右</td><td>a3 down 下</td><td>a4 left 左</td><td>a5 still 原</td>
+            </tr>
+            <tr>
+              <td class="row-head">代码 Code</td>
+              <td>(0,1) down 下</td><td>(1,0) right 右</td><td>(0,−1) up 上</td><td>(−1,0) left 左</td><td>(0,0) stay 原</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="bi duo" style="font-size:13px;color:var(--ink-3)" v-html="bi(
+        '两套排列指向同一组动作，但<strong>列含义不同</strong>：策略矩阵的第 1 列在书里是「上」、在代码里是「下」。写作业矩阵时一律以代码为准。',
+        'Both orderings describe the same five actions, but <strong>column meanings differ</strong>: column 1 is “up” in the book and “down” in the code. For assignment matrices, always follow the code.')"></p>
+    </div>`,
+  };
+
 
   /* ═════════════ 注册 ═════════════ */
   window.COMPONENTS.RollNum = RollNum;
@@ -893,4 +976,5 @@
   window.COMPONENTS['mdp-lab'] = MdpLab;
   window.COMPONENTS['mp-lab'] = MpLab;
   window.COMPONENTS['type-chips'] = TypeChips;
+  window.COMPONENTS['l1-code-guide'] = L1CodeGuide;
 })();

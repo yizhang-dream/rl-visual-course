@@ -10,13 +10,10 @@
 (function () {
   'use strict';
 
-  const LANG_KEY = 'rl-viz-lang';
-  const THEME_KEY = 'rl-viz-theme';
-  const VISITED_KEY = 'rl-viz-visited';
+  const VISITED_KEY = (typeof SubpageShell !== 'undefined' && SubpageShell.VISITED_KEY) || 'rl-viz-visited';
 
   function $(id) { return document.getElementById(id); }
   function lsGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
-  function lsSet(key, val) { try { localStorage.setItem(key, val); } catch { /* 隐私模式写不进就算了 */ } }
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -214,30 +211,6 @@
   function onCanvasHover(id) {
     const el = $('g3d-canvas');
     if (el) el.classList.toggle('is-hover', id != null);
-  }
-
-  // ── 主题 / 语言 ──────────────────────────────────────────────
-  function setTheme(key) {
-    if (!key) return;
-    document.documentElement.dataset.theme = key;
-    lsSet(THEME_KEY, key);
-    document.querySelectorAll('.g3d-theme-btn').forEach(b => {
-      const on = b.dataset.theme === key;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    if (renderer) { try { renderer.refreshTheme(); } catch { /* 静默 */ } }
-  }
-  function setLang(key) {
-    const k = (key === 'zh' || key === 'en') ? key : 'both';
-    document.body.dataset.lang = k;
-    lsSet(LANG_KEY, k);
-    document.documentElement.lang = k === 'en' ? 'en' : 'zh-CN';
-    document.querySelectorAll('.g3d-lang-btn').forEach(b => {
-      const on = b.dataset.lang === k;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
   }
 
   // ── 面板构建 ─────────────────────────────────────────────────
@@ -567,13 +540,20 @@
       });
     }
 
-    // 主题圆点 / 语言三段
-    document.querySelectorAll('.g3d-theme-btn').forEach(b => {
-      b.addEventListener('click', () => setTheme(b.dataset.theme));
-    });
-    document.querySelectorAll('.g3d-lang-btn').forEach(b => {
-      b.addEventListener('click', () => setLang(b.dataset.lang));
-    });
+    // 顶栏（主题 / 语言 / 跨页导航交由 SubpageShell 统一托管）
+    if (typeof SubpageShell !== 'undefined') {
+      SubpageShell.mountTopbar({
+        el: '#sp-topbar',
+        activeId: 'graph3d',
+        zh: '知识星图',
+        en: 'Knowledge Constellation',
+        extraClass: 'g3d-topbar-sp',
+      });
+      SubpageShell.onTheme(() => {
+        if (renderer) { try { renderer.refreshTheme(); } catch { /* 静默 */ } }
+      });
+      SubpageShell.initControls();
+    }
 
     // 降级大纲清单点击（信息面板照常工作）
     const outline = $('g3d-outline');
@@ -587,9 +567,6 @@
 
   // ── 启动 ─────────────────────────────────────────────────────
   function boot() {
-    const savedLang = lsGet(LANG_KEY);
-    setLang(savedLang === 'zh' || savedLang === 'en' ? savedLang : 'both');
-
     buildLectureChips();
     buildThreadList();
     buildFallback();

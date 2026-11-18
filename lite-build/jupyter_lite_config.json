@@ -1,7 +1,7 @@
 {
   "PyodideLockAddon": {
     "enabled": true,
-    "specs": ["numpy", "matplotlib", "pexpect"],
+    "specs": ["numpy", "matplotlib", "pexpect", "micropip"],
     "wheels": ["lite-build/pyodide-wheels"]
   }
 }

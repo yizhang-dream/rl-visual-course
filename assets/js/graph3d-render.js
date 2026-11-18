@@ -371,16 +371,19 @@
     _layout(nodes) {
       const hubAngle = new Map(); // 讲号 → 圆周角
       const hubPos = new Map();   // 讲号 → {x,z}
+      const hubY = new Map();     // 讲号 → 垂直波浪高度，避开水平拥挤带
       this._maxMembers = 0;
 
       for (const n of nodes) {
         if (n.type !== 'hub') continue;
         const no = lectureNoOf(n) || 1;
         const ang = ((no - 1) / 10) * TAU + TAU / 20;
+        const yWave = 44 * Math.sin((no - 1) * 0.9);
         hubAngle.set(no, ang);
         hubPos.set(no, { x: Math.cos(ang) * HUB_RING_R, z: Math.sin(ang) * HUB_RING_R });
+        hubY.set(no, yWave);
         n.x = hubPos.get(no).x;
-        n.y = 0;
+        n.y = yWave;
         n.z = hubPos.get(no).z;
       }
 
@@ -396,7 +399,7 @@
         const th = k * GOLDEN + ang;
         n.x = (hub ? hub.x : 0) + Math.cos(th) * r;
         n.z = (hub ? hub.z : 0) + Math.sin(th) * r;
-        n.y = 18 * Math.sin(k * 1.7 + no);
+        n.y = (hubY.get(no) || 0) + 18 * Math.sin(k * 1.7 + no);
       }
       for (const c of memberCount.values()) {
         if (c > this._maxMembers) this._maxMembers = c;
@@ -406,9 +409,11 @@
     _initCamera() {
       if (this._cameraReady) return;
       this._cameraReady = true;
-      const cd = Math.max(560, this._layoutRadius * 1.9);
-      const fin = { x: 0, y: cd * 0.32, z: cd };
-      const origin = { x: 0, y: 0, z: 0 };
+      const cd = Math.max(600, this._layoutRadius * 2.05);
+      const cw = this._container ? this._container.clientWidth : 1200;
+      const targetX = cw >= 960 ? -110 : 0; // 桌面端略向左偏移视轴，使星图整体避开左侧控制面板
+      const fin = { x: targetX, y: cd * 0.44, z: cd };
+      const origin = { x: targetX, y: 0, z: 0 };
       if (this._reduced) {
         this._graph.cameraPosition(fin, origin, 0); // 首帧即 warmup 完成态，无入场动画
       } else {
@@ -496,11 +501,17 @@
         zh.className = 'zh';
         const en = document.createElement('span');
         en.className = 'en';
-        en.textContent = n.en || '';
+        const rawEn = n.en || '';
+        en.textContent = n.type === 'hub' ? rawEn.replace(/^L\d+\s*·\s*/i, '') : rawEn;
+        if (n.type === 'hub') {
+          const zhBody = String(n.zh || '').replace(/^L\d+\s*·\s*/i, '').trim().toLowerCase();
+          const enBody = String(rawEn).replace(/^L\d+\s*·\s*/i, '').trim().toLowerCase();
+          if (zhBody && zhBody === enBody) el.classList.add('is-same-en');
+        }
         el.appendChild(zh);
         el.appendChild(en);
         this._labelsEl.appendChild(el);
-        this._labelPool.push({ node: n, el, zh, shown: false, sx: 0, sy: 0 });
+        this._labelPool.push({ node: n, el, zh, shown: false, sx: 0, sy: 0, w: 0, h: 0, lang: '' });
       }
       this._updateLabelTexts();
     }
@@ -557,6 +568,9 @@
         vx /= vl; vy /= vl; vz /= vl;
       }
 
+      const langMode = (document.body && document.body.dataset && document.body.dataset.lang) || 'both';
+      const visibleHubs = [];
+
       for (const e of this._labelPool) {
         const n = e.node;
         let show = false;
@@ -582,18 +596,66 @@
                   || this._focusIds.has(n.id);
               }
             }
-            if (show) { sx = sc.x; sy = sc.y; }
+            if (show) {
+              sx = sc.x;
+              sy = n.type === 'hub' ? Math.max(34, Math.min(Math.max(34, h - 78), sc.y - 18)) : sc.y;
+            }
           }
         }
+        e._tx = sx;
+        e._ty = sy;
+        e._nextShow = show;
         if (show !== e.shown) {
           e.shown = show;
           e.el.style.display = show ? '' : 'none';
         }
-        if (show && (Math.abs(sx - e.sx) > 0.5 || Math.abs(sy - e.sy) > 0.5)) {
-          e.sx = sx;
-          e.sy = sy;
-          e.el.style.left = sx + 'px';
-          e.el.style.top = sy + 'px';
+        if (show && n.type === 'hub') {
+          if (!e.w || e.lang !== langMode) {
+            e.w = e.el.offsetWidth || 190;
+            e.h = e.el.offsetHeight || 24;
+            e.lang = langMode;
+          }
+          visibleHubs.push(e);
+        }
+      }
+
+      // 对可见 hub 标签做确定性屏幕纵坐标分离，避免相互遮挡
+      if (visibleHubs.length > 1) {
+        visibleHubs.sort((a, b) => (a._ty - b._ty) || String(a.node.id).localeCompare(String(b.node.id)));
+        const minY = 34;
+        const maxY = Math.max(minY, h - 78);
+        for (let i = 1; i < visibleHubs.length; i++) {
+          const cur = visibleHubs[i];
+          for (let j = 0; j < i; j++) {
+            const prev = visibleHubs[j];
+            const gapX = Math.max(160, (cur.w + prev.w) * 0.5 + 8);
+            const minGap = Math.max(26, Math.max(cur.h, prev.h) + 4);
+            if (Math.abs(cur._tx - prev._tx) < gapX && (cur._ty - prev._ty) < minGap) {
+              cur._ty = prev._ty + minGap;
+            }
+          }
+          if (cur._ty > maxY) cur._ty = maxY;
+        }
+        for (let i = visibleHubs.length - 2; i >= 0; i--) {
+          const cur = visibleHubs[i];
+          for (let j = visibleHubs.length - 1; j > i; j--) {
+            const next = visibleHubs[j];
+            const gapX = Math.max(160, (cur.w + next.w) * 0.5 + 8);
+            const minGap = Math.max(26, Math.max(cur.h, next.h) + 4);
+            if (Math.abs(cur._tx - next._tx) < gapX && (next._ty - cur._ty) < minGap) {
+              cur._ty = next._ty - minGap;
+            }
+          }
+          if (cur._ty < minY) cur._ty = minY;
+        }
+      }
+
+      for (const e of this._labelPool) {
+        if (e._nextShow && (Math.abs(e._tx - e.sx) > 0.5 || Math.abs(e._ty - e.sy) > 0.5)) {
+          e.sx = e._tx;
+          e.sy = e._ty;
+          e.el.style.left = e._tx + 'px';
+          e.el.style.top = e._ty + 'px';
         }
       }
     }

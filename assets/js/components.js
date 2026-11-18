@@ -56,8 +56,42 @@
     return { next, reward: 0, type: next === state ? 'stay' : 'move', sym: 0 };
   }
 
+  const RLV_CFG = window.COURSE_CONFIG || {};
+  const CFG_ID = RLV_CFG.id || 'rl-viz';
+
+  const escAttr = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  // 将文本中的行内 $...$ 公式转为 <i class="fx-inline" data-tex="..."></i>（跳过 HTML 标签与 <code>/<pre>）
+  function fmtMath(str) {
+    if (str == null) return '';
+    const s = String(str);
+    if (s.indexOf('$') < 0) return s;
+    const parts = s.split(/(<[^>]+>)/g);
+    let inCode = 0;
+    return parts.map((p) => {
+      if (!p) return '';
+      if (p.charAt(0) === '<') {
+        if (/^<(code|pre|script|style)\b/i.test(p) && !/\/>$/.test(p)) inCode++;
+        else if (/^<\/(code|pre|script|style)\b/i.test(p)) inCode = Math.max(0, inCode - 1);
+        return p;
+      }
+      if (inCode > 0 || p.indexOf('$') < 0) return p;
+      return p.replace(/\$([^\n$]{1,220}?)\$/g, (_, tex) => `<i class="fx-inline" data-tex="${escAttr(tex.trim())}"></i>`);
+    }).join('');
+  }
+
   const bi = (zh, en) =>
-    `<span class="zh du-line">${zh}</span><span class="en du-line">${en}</span>`;
+    `<span class="zh du-line">${fmtMath(zh)}</span><span class="en du-line">${fmtMath(en)}</span>`;
+
+  const biAny = (v) => {
+    if (v == null) return '';
+    if (typeof v === 'object') return bi(v.zh || '', v.en || '');
+    return fmtMath(v);
+  };
 
   const TYPE_LABEL = {
     move:  { zh: '普通移动', en: 'normal move',  cls: '' },
@@ -366,37 +400,44 @@
   const CodeLab = {
     name: 'CodeLab',
     props: { source: { type: String, default: 'l1' } },
-    data: () => ({ tab: null, lit: null, coordSel: 8 }),
+    data: () => ({ tab: null, lit: null }),
     computed: {
       files() {
-        return (D.codeFileSets && D.codeFileSets[this.source]) || D.codeFiles;
+        return (D.codeFileSets && D.codeFileSets[this.source]) || D.codeFiles || [];
       },
-      file() { return this.files.find(f => f.id === this.tab); },
-      lines() { return this.file.code.split('\n').map(hlPy); },
+      file() { return this.files.find(f => f.id === this.tab) || this.files[0] || { id: '', file: '', code: '', intro: '', notes: [] }; },
+      lines() { return (this.file.code || '').split('\n').map(hlPy); },
       litLines() {
         if (!this.lit) return new Set();
         const s = new Set();
         for (let i = this.lit[0]; i <= this.lit[1]; i++) s.add(i);
         return s;
       },
-      coordInfo() {
-        const s = this.coordSel, n = 4;
-        const { r, c } = s2rc(s, n);
-        return { r: r + 1, c: c + 1, x: c, y: r };
-      },
-      trace() { return D.traceBranches; },
     },
     watch: {
-      source: { immediate: true, handler() { this.tab = this.files[0].id; this.lit = null; } },
+      source: {
+        immediate: true,
+        handler() {
+          this.tab = this.files[0] ? this.files[0].id : null;
+          this.lit = null;
+        },
+      },
+      files(list) {
+        if (list.length && !list.some(f => f.id === this.tab)) {
+          this.tab = list[0].id;
+          this.lit = null;
+        }
+      },
     },
     methods: {
       noteLines(n) { return 'L' + (n.lines[0] === n.lines[1] ? n.lines[0] : n.lines[0] + '–' + n.lines[1]); },
       clickNote(n) { this.lit = this.lit && this.lit[0] === n.lines[0] && this.lit[1] === n.lines[1] ? null : n.lines; },
     },
     template: `
-    <div>
-      <div class="code-tabs">
-        <button v-for="f in files" :key="f.id" class="code-tab" :class="{active: tab===f.id}"
+    <div v-if="files.length">
+      <div class="code-tabs" role="tablist" :aria-label="$root.lang === 'en' ? 'Source files' : '代码文件'">
+        <button v-for="f in files" :key="f.id" type="button" class="code-tab" :class="{active: tab===f.id}"
+                role="tab" :aria-selected="tab===f.id ? 'true' : 'false'"
                 @click="tab=f.id; lit=null">{{ f.tab }}</button>
       </div>
       <div class="code-panel">
@@ -409,86 +450,19 @@
               v-html="l"></span></code></pre>
         </div>
         <div class="code-notes">
-          <p class="bi duo" style="font-size:13.5px; color:#aebdd0; margin:0 0 2px" v-html="file.intro"></p>
+          <p v-if="file.intro" class="bi duo code-intro" v-html="biAny(file.intro)"></p>
           <div v-for="(n,ni) in file.notes" :key="ni" class="code-note" :class="{lit: lit && lit[0]===n.lines[0] && lit[1]===n.lines[1]}"
-               @click="clickNote(n)">
+               role="button" tabindex="0" @click="clickNote(n)" @keydown.enter.prevent="clickNote(n)" @keydown.space.prevent="clickNote(n)">
             <span class="cn-badge">{{ noteLines(n) }}</span>
             <span class="cn-body">
-              <span class="zh" v-html="n.zh"></span>
-              <span class="en" v-html="n.en"></span>
+              <span class="zh" v-html="fmtMath(n.zh)"></span>
+              <span class="en" v-html="fmtMath(n.en)"></span>
             </span>
           </div>
         </div>
       </div>
-
-      <h3 class="sub"><span v-html="bi('坐标映射器：书编号 ↔ 代码坐标','Coordinate mapper: book index ↔ code coords')"></span></h3>
-      <div class="lab">
-        <div class="lab-body" style="align-items:center">
-          <div class="lab-stage" style="max-width:280px">
-            <grid-board size="4" :forbidden="[8,10]" :target="12" :start="1" :selected="coordSel" clickable @cell="coordSel=$event" :labels="true"/>
-          </div>
-          <div class="lab-side">
-            <div class="ctl-row">
-              <select class="sel" v-model.number="coordSel">
-                <option v-for="s in 16" :key="s" :value="s">{{'s'+s}}</option>
-              </select>
-            </div>
-            <div class="coord-math">
-              <div class="cm-row"><span class="coord-badge">s{{coordSel}}</span> → (r, c) = ({{coordInfo.r}}, {{coordInfo.c}}) <span style="color:var(--ink-3)">// {{bi('第 r 行第 c 列（从 1 数）','1-based row, col')}}</span></div>
-              <div class="cm-row"><span class="coord-badge">s{{coordSel}}</span> → <span class="cm-out">(x, y) = ({{coordInfo.x}}, {{coordInfo.y}})</span> <span style="color:var(--ink-3)">// 0-based, x→右 right, y→下 down</span></div>
-              <div class="cm-row" style="font-family:var(--mono); font-size:13px">x = (i−1) % 4 &nbsp;·&nbsp; y = (i−1) // 4 &nbsp;·&nbsp; i = y·4 + x + 1</div>
-            </div>
-            <p class="bi duo" style="font-size:13px;color:var(--ink-3);margin:10px 0 0" v-html="bi(
-              's8 → (3,1)、s10 → (1,2)、s12 → (3,2)。老师代码画图时 invert_yaxis() 把 y 轴翻转，画出来才和书一致。',
-              's8 → (3,1), s10 → (1,2), s12 → (3,2). The teacher’s code calls invert_yaxis() so the plot matches the book.')"></p>
-          </div>
-        </div>
-      </div>
-
-      <h3 class="sub"><span v-html="bi('核心函数逐分支精读：_get_next_state_and_reward','Branch-by-branch: _get_next_state_and_reward')"></span></h3>
-      <div class="data-table-wrap">
-        <table class="data-table trace-table">
-          <thead><tr>
-            <th>#</th><th v-html="bi('命中条件（按顺序短路）','matched condition (short-circuit order)')"></th>
-            <th v-html="bi('动作结果','resulting motion')"></th><th>reward</th><th v-html="bi('书上的情形','book case')"></th>
-          </tr></thead>
-          <tbody>
-            <tr v-for="(b,i) in trace" :key="i">
-              <td class="row-head">{{i+1}}</td>
-              <td style="text-align:left; font-size:12px">{{ b.cond }}</td>
-              <td style="font-size:12px"><span v-html="bi(b.res.zh, b.res.en)"></span></td>
-              <td :class="b.rw==='reward_target' ? 'sym-t' : 'sym-f'">{{ b.rw }}</td>
-              <td style="font-size:12px">{{ b.case }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="bi duo" style="font-size:13px;color:var(--ink-3);margin-top:6px" v-html="bi(
-        'if/elif 是短路求值：一个动作只会命中第一个满足的分支——分支顺序即优先级：边界 &gt; 目标 &gt; 禁区 &gt; 普通。',
-        'if/elif short-circuits: an action hits only the first matching branch — order is priority: boundary &gt; target &gt; forbidden &gt; normal.')"></p>
-
-      <h3 class="sub"><span v-html="bi('动作顺序对照：书 vs 代码','Action order: book vs code')"></span></h3>
-      <div class="data-table-wrap">
-        <table class="data-table">
-          <thead><tr><th></th><th>col 1</th><th>col 2</th><th>col 3</th><th>col 4</th><th>col 5</th></tr></thead>
-          <tbody>
-            <tr>
-              <td class="row-head">书 Book</td>
-              <td>a1 up 上</td><td>a2 right 右</td><td>a3 down 下</td><td>a4 left 左</td><td>a5 still 原</td>
-            </tr>
-            <tr>
-              <td class="row-head">代码 Code</td>
-              <td>(0,1) down 下</td><td>(1,0) right 右</td><td>(0,−1) up 上</td><td>(−1,0) left 左</td><td>(0,0) stay 原</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="bi duo" style="font-size:13px;color:var(--ink-3)" v-html="bi(
-        '两套排列指向同一组动作，但<strong>列含义不同</strong>：策略矩阵的第 1 列在书里是“上”、在代码里是“下”。写作业矩阵时一律以代码为准。',
-        'Both orderings describe the same five actions, but <strong>column meanings differ</strong>: column 1 is “up” in the book and “down” in the code. For assignment matrices, always follow the code.')"></p>
     </div>`,
-    components: { GridBoard },
-    setup() { return { D, bi }; },
+    setup() { return { bi, biAny, fmtMath }; },
   };
 
   /* ═════════════ 长推理链 ═════════════ */
@@ -500,10 +474,28 @@
       steps() {
         return (D.reasoningSets && D.reasoningSets[this.source]) || D.reasoning;
       },
+      closingHTML() {
+        const closings = D.reasoningClosings || {};
+        const c = closings[this.source] || {
+          zh: '推理链闭合：每一步都由上一步逼出。带着这条逻辑主线去读代码、做实验，每一个细节都不再孤立。',
+          en: 'The reasoning chain is closed: every link was forced by the previous one. Carry this spine into the code and experiments — no detail stands isolated.',
+        };
+        return biAny(c);
+      },
     },
     watch: { source() { this.shown = 1; this.essay = false; } },
-    setup() { return { bi }; },
+    setup() { return { bi, biAny }; },
     methods: {
+      questionHTML(q) {
+        if (!q) return '';
+        if (typeof q === 'object') {
+          return bi(
+            '<strong>逼出的问题 →</strong> ' + (q.zh || ''),
+            '<strong>The question it forces →</strong> ' + (q.en || q.zh || '')
+          );
+        }
+        return bi('<strong>逼出的问题 →</strong> ' + q, '<strong>The question it forces →</strong> ' + q);
+      },
       next() {
         if (this.shown < this.steps.length) {
           this.shown++;
@@ -533,16 +525,12 @@
           <span class="rs-link">⛓ {{ st.link }}</span>
           <h4><span class="zh">{{ st.title.zh }}</span><span class="en">{{ st.title.en }}</span></h4>
           <p class="bi duo" style="font-size:14.5px" v-html="bi(st.zh, st.en)"></p>
-          <p v-if="st.question" class="bi duo" style="font-size:13.5px; margin:6px 0 0; padding:9px 13px; background:var(--gold-soft); border-radius:9px; border:1px solid #f3ddb0" v-html="bi(
-            '<strong>逼出的问题 →</strong> ' + st.question.zh,
-            '<strong>The question it forces →</strong> ' + st.question.en)"></p>
+          <p v-if="st.question" class="bi duo reason-q" v-html="questionHTML(st.question)"></p>
         </div>
       </div>
       <div v-if="shown>=steps.length || essay" class="callout done">
         <div class="callout-icon">🎓</div>
-        <div class="callout-body"><p class="bi duo" v-html="bi(
-          '推理链闭合：想要好策略 → 需要回报 → 回报会发散 → 需要 γ → 统一回合 → 概率接管 → MDP → 马尔可夫性 → Bellman。带着这条链去读代码、去写作业，每一个细节都不再孤立。',
-          'The chain is closed: a good policy → return → divergence → γ → unified episodes → probabilities → MDP → Markov property → Bellman. Carry this chain into the code and the assignment — no detail remains isolated.')"></p></div>
+        <div class="callout-body"><p class="bi duo" v-html="closingHTML"></p></div>
       </div>
     </div>`,
   };
@@ -619,7 +607,7 @@
       // 整讲缺失 → bank 为 null → v-if 不渲染（优雅降级）
       bank() { return (D.fillSets && D.fillSets[this.source]) || null; },
       items() { return this.bank ? this.bank.items : []; },
-      storeKey() { return 'rl-viz-fill-' + this.source; },
+      storeKey() { return CFG_ID + '-fill-' + this.source; },
       checkedCount() { return this.st.filter((s) => s && s.checked).length; },
       rightCount() { return this.st.filter((s) => s && s.checked && s.marks.every(Boolean)).length; },
       scoreText() {
@@ -917,7 +905,7 @@
       items() { return this.bank && Array.isArray(this.bank.items) ? this.bank.items : []; },
       item() { return this.items[this.cur] || null; },
       steps() { return (this.item && this.item.steps) || []; },
-      storeKey() { return 'rl-viz-deriv-' + this.source; },
+      storeKey() { return CFG_ID + '-deriv-' + this.source; },
       doneCount() { return this.items.filter((it) => this.doneIds.indexOf(it.id) >= 0).length; },
       titleHTML() {
         return this.bank && this.bank.title
@@ -994,7 +982,7 @@
       /* ── 文案辅助（hint/q/whyWrong 兼容 string | {zh,en}） ── */
       biHTML(o) {
         if (o == null) return '';
-        return typeof o === 'string' ? o : bi(String(o.zh || ''), String(o.en || ''));
+        return typeof o === 'string' ? fmtMath(o) : bi(String(o.zh || ''), String(o.en || ''));
       },
       qHTML(bl) {
         return bl.q ? this.biHTML(bl.q)
@@ -1127,6 +1115,7 @@
   const NotebookBridge = {
     name: 'NotebookBridge',
     props: { nb: { type: [String, Array], default: () => [] } },
+    data: () => ({ liteOriginPrefix: '' }),
     computed: {
       cards() {
         const m = window.NB_MANIFEST;
@@ -1141,9 +1130,22 @@
         return nb0 ? this.hrefOf(nb0) : '';
       },
     },
+    mounted() {
+      // 镜像部署（非 localhost/127.0.0.1 且非主站域名）若未构建 lite/lab/index.html，自动改指主站在线实验台
+      if (typeof location === 'undefined' || !/^https?:/.test(location.protocol)) return;
+      if (/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) return;
+      const live = String(RLV_CFG.liveOrigin || '').replace(/\/+$/, '');
+      if (!live || location.origin === live) return;
+      if (window.__RLV_LITE_REMOTE === true) { this.liteOriginPrefix = live + '/'; return; }
+      if (window.__RLV_LITE_REMOTE === false) return;
+      fetch('lite/lab/index.html', { method: 'HEAD' }).then((res) => {
+        window.__RLV_LITE_REMOTE = !res.ok;
+        if (!res.ok) this.liteOriginPrefix = live + '/';
+      }).catch(() => { /* ignore network errors */ });
+    },
     setup() { return { bi }; },
     methods: {
-      hrefOf(e) { return 'lite/lab/index.html?path=notebooks/' + e.file; },
+      hrefOf(e) { return this.liteOriginPrefix + 'lite/lab/index.html?path=notebooks/' + e.file; },
       levelText(lv) {
         const en = this.$root && this.$root.lang === 'en';
         if (lv >= 3) return en ? 'challenge' : '挑战';
@@ -1201,35 +1203,45 @@
     name: 'HomeHero',
     emits: ['go'],
     computed: {
-      // 全书统计：小节总数 / widget 实验台数 / 讲数。
-      // 懒加载后冷启动只有 L1 内容，sections 对象不完整，
-      // 因此小节与实验台数改为走结构性元数据（navGroups 全树 + LECTURES.widgets，
-      // 后者与各讲实际 widget 块数一致；navClusters/navGroups 同为需同步维护的元数据）
+      heroCfg() {
+        return RLV_CFG.hero || {
+          kicker: '📖 全书可视化 · Visual Book · Mathematical Foundation of RL · 双语',
+          titleLead: { zh: '把强化学习全书', en: 'Run the whole RL book, ' },
+          titleGrad: { zh: '“跑”起来', en: 'visually' },
+          sub: {
+            zh: '以可视化教学的高标准，把 Shiyu Zhao《Mathematical Foundation of Reinforcement Learning》全书十讲做成可玩的交互实验。',
+            en: 'All ten lectures of Shiyu Zhao’s “Mathematical Foundation of Reinforcement Learning” turned into playable interactive labs.',
+          },
+          sub2: {
+            zh: '每一课都包含：双语精讲 · 交互实验台 · 代码精讲 · 连贯长推理 · 问答填空与定理推导。',
+            en: 'Every lesson pairs bilingual notes, interactive labs, code walkthroughs, a reasoning chain, Q&A cards, fill-ins, and theorem derivations.',
+          },
+          primaryCtas: [
+            { kind: 'go', target: 'grid-world', cls: 'btn primary', icon: '🚀', zh: '从第一课开始', en: 'Start from Lesson 1' },
+          ],
+        };
+      },
+      // 全书统计：小节总数 / widget 实验台数 / 讲数 / 主题数（仅读元数据，冷启动兼容按讲懒加载）
       stats() {
         const D = window.DATA;
         return {
           sections: D.navGroups.reduce((n, g) => n + g.items.length, 0),
           widgets: D.otherLectures.reduce((n, l) => n + (l.widgets || 0), 0),
           lectures: D.navGroups.length,
-          themes: 5,
+          themes: (Array.isArray(RLV_CFG.themes) && RLV_CFG.themes.length) || 5,
         };
       },
     },
     mounted() {
-      // 首页 hero 编排（只在挂载时播一次，不随滚动重播）：
-      // kicker → 标题分行 → 副标题两行 → CTA 按钮组 → stats 数字条（count-up）
-      // 原用第三方动画库时间轴，现为零依赖等效实现：入场走 main.css 的
-      // .home-hero.hero-in CSS 动画（同节奏 stagger），数字 count-up 用 rAF。
-      // 无 CSS 动画支持/减动效环境不做任何事——模板初值本来就是终值。
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const el = this.$el;
       if (!el || !el.classList) return;
       el.classList.add('hero-in');
       const nums = Array.from(el.querySelectorAll('.hero-stat b'));
       nums.forEach((b, i) => {
-        const target = parseInt(b.textContent, 10) || 0;   // 先取真实值再从 0 滚起
-        const t0 = performance.now() + 620 + i * 60;       // 与原时间轴对齐：.62s 起每支错 60ms
-        const dur = 750;                                   // 原库 duration .75，power2.out（cubic out）
+        const target = parseInt(b.textContent, 10) || 0;
+        const t0 = performance.now() + 620 + i * 60;
+        const dur = 750;
         b.textContent = '0';
         const tick = (now) => {
           const t = Math.min(1, Math.max(0, (now - t0) / dur));
@@ -1243,23 +1255,21 @@
     },
     template: `
     <div class="home-hero">
-      <span class="hero-kicker">📖 全书可视化 · Visual Book · Mathematical Foundation of RL · 双语</span>
+      <span class="hero-kicker">{{ heroCfg.kicker }}</span>
       <h1 class="hero-title">
-        <span v-html="bi('把强化学习全书', 'Run the whole RL book, ')"></span><span class="grad" v-html="bi('“跑”起来', 'visually')"></span>
+        <span v-html="bi(heroCfg.titleLead.zh, heroCfg.titleLead.en)"></span><span class="grad" v-html="bi(heroCfg.titleGrad.zh, heroCfg.titleGrad.en)"></span>
       </h1>
-      <p class="hero-sub" v-html="bi(
-        '以可视化教学的高标准，把《Mathematical Foundation of Reinforcement Learning》十讲内容做成可玩的交互实验：从网格世界与 Bellman 方程，到值迭代、蒙特卡洛、时序差分、策略梯度与 Actor-Critic——看完就能理解代码与算法。',
-        'Every lecture of “Mathematical Foundation of Reinforcement Learning” turned into playable interactive labs: from the grid world and the Bellman equation to value iteration, Monte Carlo, temporal-difference, policy gradient and Actor-Critic — built to make the code and the algorithms genuinely understandable.')"></p>
-      <p class="hero-sub-en" v-html="bi(
-        '每一课都包含：双语讲义 · 交互实验台 · 代码逐类型精讲 · 连贯长推理 · 问答。',
-        'Every lesson ships bilingual notes, interactive labs, a type-by-type code walkthrough, one long coherent chain of reasoning, and Q&amp;A cards.')"></p>
+      <p class="hero-sub" v-html="bi(heroCfg.sub.zh, heroCfg.sub.en)"></p>
+      <p class="hero-sub-en" v-html="bi(heroCfg.sub2.zh, heroCfg.sub2.en)"></p>
       <div class="hero-cta">
-        <button class="btn primary" style="padding:11px 22px; font-size:14.5px" @click="$emit('go','grid-world')">🚀 <span v-html="bi('从第一课开始','Start from Lesson 1')"></span></button>
-        <button class="btn" style="padding:11px 20px" @click="$emit('go','l2-bellman')">🧮 <span v-html="bi('直达 Bellman 方程','Bellman equation')"></span></button>
-        <button class="btn" style="padding:11px 20px" @click="$emit('go','l7-td0')">⚖️ <span v-html="bi('直达 Q-learning','Q-learning')"></span></button>
-        <a class="btn ghost" style="padding:11px 20px; text-decoration:none" href="graph3d.html">🌌 <span v-html="bi('知识星图','Knowledge Map')"></span></a>
-        <a class="btn ghost" style="padding:11px 20px; text-decoration:none" href="lite.html">📓 <span v-html="bi('笔记本实验室','Notebook Lab')"></span></a>
-        <a class="btn ghost" style="padding:11px 20px; text-decoration:none" href="resources.html">📚 <span v-html="bi('资料索引','Resources')"></span></a>
+        <template v-for="(c,ci) in heroCfg.primaryCtas" :key="ci">
+          <button v-if="c.kind === 'go'" type="button" :class="c.cls" @click="$emit('go', c.target)">
+            {{ c.icon }} <span v-html="bi(c.zh, c.en)"></span>
+          </button>
+          <a v-else :class="c.cls" :href="c.href" style="text-decoration:none">
+            {{ c.icon }} <span v-html="bi(c.zh, c.en)"></span>
+          </a>
+        </template>
       </div>
       <div class="hero-stats">
         <div class="hero-stat"><b>{{ stats.sections }}</b><span v-html="bi('个小节双语精讲','sections, bilingual')"></span></div>
@@ -1277,7 +1287,6 @@
     computed: {
       lectures() { return window.DATA.otherLectures; },
       firstId() {
-        // 动态取每讲 navGroups 的第一个小节 id（旧的硬编码表里有 5 个 id 并不存在）
         const map = {};
         window.DATA.navGroups.forEach(g => { map[g.lecture] = g.items[0] && g.items[0].id; });
         return map;
@@ -1287,8 +1296,6 @@
     <div class="course-map-card">
       <h3 class="sub" style="margin-top:0"><span v-html="bi('课程索引：逐讲进入','Lecture index: enter any lesson')"></span></h3>
       <div class="lx-grid">
-        <!-- l.live = 该讲已上线（发布态，源 data.js LECTURES），不是学习进度；
-             学习进度只在侧栏小节的已读圆点（rl-viz-visited），首页不渲染任何"已完成" -->
         <button v-for="l in lectures" :key="l.no" class="lx-card reveal-item" :class="l.live ? '' : 'pending'"
                 @click="$emit('go', firstId[l.no])">
           <span class="lx-no">LESSON {{ l.no }}{{ l.live ? '' : ' · Soon' }}</span>
@@ -1305,34 +1312,31 @@
     name: 'CourseMap',
     emits: ['go'],
     computed: {
-      // 首节 id：动态取每讲 navGroups 的第一个小节（保证 id 一定存在）
+      treeRoot() {
+        return RLV_CFG.knowledgeTreeRoot || { badge: 'RL', zh: '强化学习的数学根基 · 全书十讲', en: 'Mathematical Foundation of RL · 10 lectures' };
+      },
       firstIds() {
         const map = {};
         window.DATA.navGroups.forEach(g => { map[g.lecture] = g.items[0] && g.items[0].id; });
         return map;
       },
-      // 根 → 五大分支 → 每讲叶子（讲名取自 otherLectures，单一数据源）
       branches() {
         const byNo = {};
         window.DATA.otherLectures.forEach(l => { byNo[l.no] = l; });
-        const defs = [
-          { key: 'I',   cls: 'b-model',  zh: '建模根基',           en: 'Modeling',                     nos: [1] },
-          { key: 'II',  cls: 'b-values', zh: '值与方程',           en: 'Values & equations',           nos: [2, 3] },
-          { key: 'III', cls: 'b-mb',     zh: '有模型算法',         en: 'Model-based',                  nos: [4] },
-          { key: 'IV',  cls: 'b-mf',     zh: '无模型 · 值方法',    en: 'Model-free · value-based',     nos: [5, 6, 7, 8] },
-          { key: 'V',   cls: 'b-policy', zh: '策略方法',           en: 'Policy-based',                 nos: [9, 10] },
+        const defs = Array.isArray(RLV_CFG.branches) && RLV_CFG.branches.length ? RLV_CFG.branches : [
+          { key: 'I', cls: 'b-model', zh: '全部章节', en: 'All Lectures', nos: window.DATA.otherLectures.map(l => l.no) },
         ];
         return defs.map(d => ({ ...d, leaves: d.nos.map(no => byNo[no]).filter(Boolean) }));
       },
     },
     template: `
     <div class="course-map-card">
-      <h3 class="sub" style="margin-top:0"><span v-html="bi('全书知识树 · The Knowledge Tree','The Knowledge Tree · ten lectures, five branches')"></span></h3>
+      <h3 class="sub" style="margin-top:0"><span v-html="bi('全书知识树 · The Knowledge Tree','The Knowledge Tree · lectures by cluster')"></span></h3>
       <div class="ktree">
         <div class="ktree-root">
-          <span class="kt-root-badge">RL</span>
-          <span class="zh">强化学习的数学根基 · 全书十讲</span>
-          <span class="en">Mathematical Foundation of RL · 10 lectures</span>
+          <span class="kt-root-badge">{{ treeRoot.badge }}</span>
+          <span class="zh">{{ treeRoot.zh }}</span>
+          <span class="en">{{ treeRoot.en }}</span>
         </div>
         <div class="ktree-branches">
           <div class="ktree-branch reveal-item" :class="b.cls" v-for="b in branches" :key="b.key">
@@ -1367,58 +1371,42 @@
   const HowToUse = {
     name: 'HowToUse',
     emits: ['go'],
+    computed: {
+      cfgHtu() {
+        return RLV_CFG.howToUse || {
+          title: { zh: '怎么用这一课', en: 'How to use this lesson' },
+          steps: [],
+          callout: null,
+        };
+      },
+    },
     template: `
     <div class="course-map-card">
-      <h3 class="sub" style="margin-top:0"><span v-html="bi('怎么用这一课','How to use this lesson')"></span></h3>
+      <h3 class="sub" style="margin-top:0"><span v-html="bi(cfgHtu.title.zh, cfgHtu.title.en)"></span></h3>
       <div class="goal-list">
-        <div class="goal-item">
-          <span class="g-ico">①</span>
+        <div class="goal-item" v-for="(st,si) in cfgHtu.steps" :key="si">
+          <span class="g-ico">{{ st.ico }}</span>
           <span class="g-body">
-            <span class="zh">按侧栏顺序学：每个概念都有“讲义 + 实验台”，先读再玩，动手才懂。</span>
-            <span class="en">Follow the sidebar order: each concept pairs prose with a lab — read, then play.</span>
-          </span>
-        </div>
-        <div class="goal-item">
-          <span class="g-ico">②</span>
-          <span class="g-body">
-            <span class="zh">右上角切换 中英双语 / 中文 / English；双语模式下左右对照逐段对齐。</span>
-            <span class="en">Switch bilingual / Chinese / English from the top bar; bilingual mode aligns the two languages side by side.</span>
-          </span>
-        </div>
-        <div class="goal-item">
-          <span class="g-ico">③</span>
-          <span class="g-body">
-            <span class="zh">“连贯长推理”把全章串成一条不许断的逻辑链，适合复习与写作报告前梳理。</span>
-            <span class="en">“The long reasoning” chains the whole chapter into one unbreakable logic — perfect before writing reports.</span>
-          </span>
-        </div>
-        <div class="goal-item">
-          <span class="g-ico">④</span>
-          <span class="g-body">
-            <span class="zh">“代码精讲”逐类型拆解 grid_world.py，配作业 4×4 的坐标映射与坑位清单。</span>
-            <span class="en">“Code walkthrough” dissects grid_world.py type by type, with the 4×4 coordinate mapper and the trap list.</span>
+            <span class="zh" v-html="st.zh"></span>
+            <span class="en" v-html="st.en"></span>
           </span>
         </div>
       </div>
-      <div class="callout warn" style="margin:16px 0 0">
-        <div class="callout-icon">⚠️</div>
-        <div class="callout-body"><p class="bi duo" v-html="bi(
-          '注意：书上禁区“可进入但扣分”，<strong>作业代码是“弹回”</strong>——课程课件第 8 页明确这一差异，本课在转移一节提供两种规则的切换实验。',
-          'Note: the book lets forbidden cells be entered (with a penalty), while <strong>the assignment code bounces the agent back</strong> — slide 8 makes this explicit; the transition section offers a toggle for both rules.')"></p></div>
+      <div v-if="cfgHtu.callout" :class="['callout', cfgHtu.callout.kind || 'warn']" style="margin:16px 0 0">
+        <div class="callout-icon">{{ cfgHtu.callout.icon || '⚠️' }}</div>
+        <div class="callout-body"><p class="bi duo" v-html="bi(cfgHtu.callout.zh, cfgHtu.callout.en)"></p></div>
       </div>
     </div>`,
     setup() { return { bi }; },
   };
 
-  /* ═════════════ 官方视频索引 OfficialVideos（第 8 轮新增 · 资料卡） ═════════════ */
-  // 把课程官方视频课的分集精确挂到每一讲：中文 B 站单视频分 P 与英文 YouTube
-  // 播放列表共用同一套编号，第 n 集就是第 n 集。分集数据由各讲 data-lX.js 注入
-  // window.DATA.videoSets[source]（缺数据时降级为占位提示，不报错）；
-  // 讲名取自 window.DATA.otherLectures（{no, zh, en}），取不到回退 'L'+n。
-  const OVL_CN_BASE = 'https://www.bilibili.com/video/BV1sd4y167NS/?p=';
-  const OVL_EN_BASE = 'https://www.youtube.com/watch?v=';
-  const OVL_EN_TAIL = '&list=PLEhdbSEZZbDaFWPX4gehhwB9vJZJ1DNm8&index=';
-  const OVL_OVERVIEW_EN = OVL_EN_BASE + 'ZHMWHr9811U' + OVL_EN_TAIL + '1';
+  /* ═════════════ 官方视频索引 OfficialVideos（配置驱动） ═════════════ */
+  const vp = RLV_CFG.videoProvider || {};
+  const OVL_CN_BASE = vp.cnBase || 'https://www.bilibili.com/video/BV1sd4y167NS/?p=';
+  const OVL_EN_BASE = vp.enBase || 'https://www.youtube.com/watch?v=';
+  const OVL_EN_TAIL = vp.enTail || '&list=PLEhdbSEZZbDaFWPX4gehhwB9vJZJ1DNm8&index=';
+  const OVL_OVERVIEW_CN = vp.overviewCn || (OVL_CN_BASE + '1');
+  const OVL_OVERVIEW_EN = vp.overviewEn || (OVL_EN_BASE + 'ZHMWHr9811U' + OVL_EN_TAIL + '1');
 
   const OfficialVideos = {
     name: 'OfficialVideos',
@@ -1450,7 +1438,7 @@
           eps,
           cnAll: OVL_CN_BASE + (set ? set.min : 1),
           enAll: first ? first.en : '',
-          cnOverview: OVL_CN_BASE + '1',
+          cnOverview: OVL_OVERVIEW_CN,
           enOverview: OVL_OVERVIEW_EN,
         };
       },
@@ -1571,7 +1559,7 @@
 
   /* ═════════════ 注册 ═════════════ */
   // 共享助手：后续 per-lecture 组件文件通过 window.RLV 复用
-  window.RLV = { stepOnce, s2rc, rc2s, center, bi, TYPE_LABEL, hlPy, CELL, PAD, STAR, rng,
+  window.RLV = { stepOnce, s2rc, rc2s, center, bi, biAny, fmtMath, TYPE_LABEL, hlPy, CELL, PAD, STAR, rng,
     parseBlanks, parseNum, judgeBlank, enhanceLabs };
 
   window.COMPONENTS = {

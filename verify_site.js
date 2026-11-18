@@ -465,6 +465,27 @@ fs.mkdirSync(OUT, { recursive: true });
     const goHref = await page.getAttribute('#g3d-info .g3d-go', 'href');
     ok(/index\.html#sec-/.test(goHref || ''), '[graph3d] deep-link href = ' + goHref);
     ok((await page.$('#g3d-canvas canvas')) || (await page.isVisible('#g3d-fallback')), '[graph3d] webgl canvas or fallback');
+    // 若进入 3D 模式，等待镜头稳定帧后校验可见 .g3d-lb.hub 标签两两零重叠
+    if (await page.$('#g3d-canvas canvas')) {
+      await page.waitForTimeout(1300);
+      const overlaps = await page.evaluate(() => {
+        const hubs = [...document.querySelectorAll('.g3d-lb.hub')]
+          .filter(el => el.style.display !== 'none' && el.offsetWidth > 0)
+          .map(el => ({ text: el.textContent.trim().slice(0, 18), r: el.getBoundingClientRect() }));
+        const hits = [];
+        for (let i = 0; i < hubs.length; i++) {
+          for (let j = i + 1; j < hubs.length; j++) {
+            const a = hubs[i].r, b = hubs[j].r;
+            const tol = 2;
+            const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left) - tol;
+            const iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) - tol;
+            if (ix > 0 && iy > 0) hits.push(`${hubs[i].text} × ${hubs[j].text}`);
+          }
+        }
+        return { count: hubs.length, hits };
+      });
+      ok(overlaps.hits.length === 0, `[graph3d] hub labels non-overlapping (shown=${overlaps.count}, overlaps=${overlaps.hits.join('; ')})`);
+    }
     await page.screenshot({ path: path.join(OUT, 'graph3d.png') });
     console.log('graph3d assert: stats=' + statsTxt.replace(/\s+/g, ' ').trim().slice(0, 60)
       + ' goHref=' + goHref
@@ -849,6 +870,78 @@ fs.mkdirSync(OUT, { recursive: true });
     console.log('progress-old assert: stored=' + oldv.stored + ' navDone=' + oldv.navDone
       + '/' + oldv.navTotal + ' chipDone=' + oldv.chipDone);
   } catch (e) { errors.push('[progress-old] ' + e.message); }
+
+  // ── 增量验收：L7-L10 新增实验台、KaTeX/文本无泄漏、桌面(1440×950)与手机(390×844)零横向溢出 ──
+  try {
+    const auditRoutes = [
+      { hash: '#home',                  expectSel: '.home-hero' },
+      { hash: '#sec-code',              expectSel: '.code-intro' },
+      { hash: '#sec-reasoning',         expectSel: '#sec-reasoning .lab', clickNext: true },
+      { hash: '#sec-l7-nstep',          expectSel: '#sec-l7-nstep .lab' },
+      { hash: '#sec-l8-representation', expectSel: '#sec-l8-representation .lab' },
+      { hash: '#sec-l8-td-fa',          expectSel: '#sec-l8-td-fa .lab' },
+      { hash: '#sec-l8-dqn',            expectSel: '#sec-l8-dqn .lab' },
+      { hash: '#sec-l9-reinforce',      expectSel: '#sec-l9-reinforce .lab' },
+      { hash: '#sec-l10-a2c',           expectSel: '#sec-l10-a2c .katex' },
+      { hash: '#sec-l10-offpolicy',     expectSel: '#sec-l10-offpolicy .lab' },
+    ];
+    for (const vp of [{ name: 'desktop', w: 1440, h: 950 }, { name: 'mobile', w: 390, h: 844 }]) {
+      const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h } });
+      const ap = await ctx.newPage();
+      ap.on('pageerror', err => errors.push(`[audit-${vp.name}] pageerror: ${err.message}`));
+      for (const r of auditRoutes) {
+        const url = 'http://localhost:8642/' + (r.hash === '#home' ? '' : r.hash);
+        await ap.goto(url, { waitUntil: 'networkidle' });
+        await ap.waitForTimeout(350);
+        if (r.clickNext && (await ap.locator('#sec-reasoning .reason-ctl .btn.primary').count())) {
+          await ap.click('#sec-reasoning .reason-ctl .btn.primary');
+          await ap.waitForTimeout(180);
+        }
+        const diag = await ap.evaluate((sel) => {
+          const txt = document.body.innerText || '';
+          const html = document.body.innerHTML || '';
+          const kErr = document.querySelectorAll('.katex-error').length;
+          const cnt = document.getElementById('content');
+          const rootOver = document.documentElement.scrollWidth - window.innerWidth;
+          const cntOver = cnt ? (cnt.scrollWidth - cnt.clientWidth) : 0;
+          return {
+            hasSel: !!document.querySelector(sel),
+            objLeak: txt.includes('[object Object]'),
+            rawHandlebars: txt.includes('{{bi('),
+            rawSubLeak: /<\/?(?:sub|sup)>/i.test(txt),
+            kErr,
+            rootOver,
+            cntOver,
+            hasKatexHtmlMismatch: html.includes('<span class=\\') || txt.includes('<span class='),
+          };
+        }, r.expectSel);
+        ok(diag.hasSel, `[audit-${vp.name}] ${r.hash} missing ${r.expectSel}`);
+        ok(!diag.objLeak, `[audit-${vp.name}] ${r.hash} [object Object] leak`);
+        ok(!diag.rawHandlebars, `[audit-${vp.name}] ${r.hash} {{bi( leak`);
+        ok(!diag.rawSubLeak, `[audit-${vp.name}] ${r.hash} raw <sub>/<sup> leak`);
+        ok(diag.kErr === 0, `[audit-${vp.name}] ${r.hash} .katex-error=${diag.kErr}`);
+        ok(!diag.hasKatexHtmlMismatch, `[audit-${vp.name}] ${r.hash} raw span tag leak`);
+        ok(diag.rootOver <= 2 && diag.cntOver <= 2,
+          `[audit-${vp.name}] ${r.hash} horizontal overflow (root=${diag.rootOver}, content=${diag.cntOver})`);
+      }
+      // 辅助页移动端/桌面溢出 + A1-A5 专项校验
+      for (const aux of ['lite.html', 'concordance.html', 'resources.html', 'graph3d.html']) {
+        await ap.goto('http://localhost:8642/' + aux, { waitUntil: 'networkidle' });
+        await ap.waitForTimeout(250);
+        const ax = await ap.evaluate(() => ({
+          rootOver: document.documentElement.scrollWidth - window.innerWidth,
+          txt: document.body.innerText || '',
+        }));
+        ok(ax.rootOver <= 2, `[audit-${vp.name}] ${aux} overflow=${ax.rootOver}`);
+        ok(!ax.txt.includes('[object Object]') && !/\bundefined\b/.test(ax.txt), `[audit-${vp.name}] ${aux} leak`);
+        if (aux === 'resources.html') {
+          ok(ax.txt.includes('Westlake Assignments') || ax.txt.includes('五次编程作业'), `[audit-${vp.name}] resources A1-A5 section present`);
+        }
+      }
+      await ctx.close();
+    }
+    console.log('audit assert: L7-L10 new labs, KaTeX/leak checks, and 1440x950 + 390x844 overflow checks passed');
+  } catch (e) { errors.push('[audit] ' + e.message); }
 
   await browser.close();
 
