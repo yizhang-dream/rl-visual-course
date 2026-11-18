@@ -72,7 +72,7 @@ window.CourseReader = (() => {
     return indexRequest;
   }
   const panel = {
-    data: () => ({ term: null, query: '', rows: [], limit: 24, state: '', destination: '', frameTitle: '', lang: 'both' }),
+    data: () => ({ term: null, query: '', rows: [], limit: 24, state: '', destination: '', frameTitle: '', lang: 'both', shelf: false, favorites: [], misses: [], position: null, message: '', retry: null }),
     computed: {
       matches() {
         const q = this.query.trim().toLowerCase();
@@ -81,7 +81,30 @@ window.CourseReader = (() => {
       },
     },
     methods: {
-      async open(card) {
+      refreshShelf() {
+        this.favorites = window.CourseReview.records('fav');
+        this.misses = window.CourseReview.records('miss');
+        this.position = window.CourseReview.read('position');
+      },
+      toggleFavorite(row) {
+        this.message = window.CourseReview.favorite(row) ? (window.CourseReview.read('fav/' + row.key) ? '已收藏 / Saved' : '已移除 / Removed') : '无法保存 / Storage unavailable';
+        this.refreshShelf();
+      },
+      termFavorite() {
+        const t = this.term;
+        this.toggleFavorite({ key: 'term/' + t.en, kind: 'term', label: t.zh + ' · ' + t.en, name: t.en });
+      },
+      toPoint(point) {
+        this.afterClose = () => window.CourseReview.go(point);
+        this.back();
+      },
+      showFavorite(row) {
+        if (row.kind === 'term') { this.shelf = false; this.term = cards.find(c => c.en === row.name); }
+        else this.toPoint(row);
+      },
+      async open(card, mode) {
+        this.shelf = mode === 'shelf'; this.retry = null; this.message = ''; this.afterClose = null;
+        this.refreshShelf();
         this.term = card; this.destination = ''; this.query = ''; this.limit = 24;
         this.lang = document.body.dataset.lang || 'both';
         this.origin = document.activeElement;
@@ -92,7 +115,7 @@ window.CourseReader = (() => {
         document.body.classList.add('reader-open');
         this.$refs.dialog.showModal();
         history.pushState({ ...history.state, readerOpen: true }, '');
-        if (!card) {
+        if (!card && !mode) {
           this.$nextTick(() => this.$refs.search?.focus());
           await this.load();
         }
@@ -130,6 +153,8 @@ window.CourseReader = (() => {
           restore();
           document.body.classList.remove('reader-open');
           history.scrollRestoration = this.previousRestoration;
+          const next = this.afterClose; this.afterClose = null;
+          if (next) next();
         });
       },
       back() {
@@ -139,20 +164,47 @@ window.CourseReader = (() => {
     },
     mounted() {
       this.click = e => {
+        const save = e.target.closest('[data-save-block]');
+        if (save) {
+          const section = save.dataset.saveSection, block = Number(save.dataset.saveBlock);
+          const el = document.getElementById('sec-' + section).querySelector('[data-read-block="' + block + '"]');
+          const text = el.querySelector('.lab-title,.zh') || el;
+          this.toggleFavorite({ key: [section, block].join('/'), kind: save.dataset.saveKind, section, block,
+            label: window.DATA.sections[section].title.zh + ' · ' + text.textContent.trim().slice(0,65) });
+          return;
+        }
+        if (e.target.closest('[data-review-shelf]')) { this.open(null,'shelf'); return; }
         const term = e.target.closest('.reader-term');
         if (term || e.target.closest('[data-reader-search]')) this.open(term ? cards[Number(term.dataset.term)] : null);
       };
+      this.study = e => {
+        this.open(null, 'study');
+        this.retry = e.detail;
+        this.visit([e.detail.topic, e.detail.formulaBlock ?? 0], '回看推导 · ' + e.detail.label);
+      };
+      window.addEventListener('course-study', this.study);
+      this.stored = e => { if (!e.key || e.key.includes('-review-')) this.refreshShelf(); };
+      window.addEventListener('storage', this.stored);
       this.pop = () => { if (this.$refs.dialog.open) this.finish(); };
       document.addEventListener('click', this.click);
       window.addEventListener('popstate', this.pop);
     },
-    beforeUnmount() { document.removeEventListener('click', this.click); window.removeEventListener('popstate', this.pop); },
+    beforeUnmount() { window.removeEventListener('course-study', this.study); window.removeEventListener('storage', this.stored); document.removeEventListener('click', this.click); window.removeEventListener('popstate', this.pop); },
     template: `
     <dialog ref="dialog" class="reader-dialog" :class="{'with-frame':destination}" aria-label="查词与正文检索 / Reading tools" @cancel.prevent="back">
-      <header><strong>{{ destination ? frameTitle : term ? term.zh + ' · ' + term.en : '搜正文 · Search passages' }}</strong>
-        <button type="button" class="btn" @click="back">返回原文 / Return</button></header>
+      <header><strong>{{ destination ? frameTitle : term ? term.zh + ' · ' + term.en : shelf ? '我的复习 / Review' : '搜正文 · Search passages' }}</strong>
+        <button v-if="retry" type="button" class="btn" @click="toPoint({section:retry.section,retry})">返回重做 / Retry question</button>
+        <button v-else type="button" class="btn" @click="back">返回原文 / Return</button></header>
       <iframe v-if="destination" :key="destination" :src="destination" :title="frameTitle"></iframe>
+      <div v-else-if="shelf" class="reader-body">
+        <h3>续读 / Continue</h3><button v-if="position" class="reader-result" @click="toPoint(position)">{{ position.label }}</button><p v-else>还没有阅读记录 / No reading position yet</p>
+        <h3>收藏 / Saved</h3><p v-if="!favorites.length">尚无收藏 / No saved items</p>
+        <div v-for="row in favorites" :key="row.key" class="review-row"><button class="reader-result" @click="showFavorite(row)">{{ row.label }}</button><button class="btn" @click="toggleFavorite(row)">移除 / Remove</button></div>
+        <h3>待重做 / Try again</h3><p v-if="!misses.length">没有待重做题目 / No outstanding questions</p>
+        <button v-for="row in misses" :key="row.key" class="reader-result" @click="toPoint({section:row.section,retry:row})">{{ row.source.toUpperCase() }} · {{ row.label }}</button>
+      </div>
       <div v-else-if="term" class="reader-body">
+        <button class="btn" @click="termFavorite">{{ favorites.some(f=>f.name===term.en) ? '★ 已收藏 / Saved' : '☆ 收藏术语 / Save term' }}</button>
         <p class="zh">{{ term.definition.zh }}</p><p class="en">{{ term.definition.en }}</p>
         <button class="btn" @click="visit(term.reading, term.zh + ' · 原理与推导')">原理与推导 / Reasoning</button>
         <button class="btn" @click="visit(term.experiment, term.zh + ' · 相关实验')">相关实验 / Experiment</button>

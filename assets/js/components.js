@@ -620,6 +620,15 @@
       source: { immediate: true, handler() { this.load(); } },
       items() { this.load(); },   // 题库可能随讲数据懒加载注入
     },
+    mounted() {
+      this.retryListener = e => {
+        const row = e.detail;
+        if (row.kind !== 'fill' || row.source !== this.source) return;
+        this.st[row.i] = this.fresh()[row.i]; this.open = null; this.save();
+      };
+      window.addEventListener('course-retry', this.retryListener);
+    },
+    beforeUnmount() { window.removeEventListener('course-retry', this.retryListener); },
     setup() { return { bi }; },
     methods: {
       /* ── 渲染辅助 ── */
@@ -773,10 +782,13 @@
         s.checked = false;
         s.marks = s.marks.map(() => null);
       },
+      reviewRow(i) { return window.CourseReview.exercise(this.source, 'fill', i); },
+      study(i) { window.dispatchEvent(new CustomEvent('course-study', {detail:this.reviewRow(i)})); },
       checkItem(i) {
         const s = this.st[i];
         s.marks = this.items[i].blanks.map((bl, b) => judgeBlank(s.vals[b], bl));
         s.checked = true;
+        window.CourseReview.noteResult(this.reviewRow(i), s.marks.every(Boolean));
         this.save();
       },
       reset() {
@@ -819,7 +831,7 @@
         <span class="fill-sub" v-html="bi('填空并检查——答错也会给出讲解', 'Fill the blanks and check — wrong answers come with explanations')"></span>
       </div>
 
-      <div v-for="(it, i) in items" :key="i" class="fill-item">
+      <div v-for="(it, i) in items" :key="i" class="fill-item" :data-retry-key="reviewRow(i).key">
         <div class="fill-item-head">
           <span class="fill-tag"><span class="zh">{{ it.tag.zh }}</span><span class="en">{{ it.tag.en }}</span></span>
         </div>
@@ -867,6 +879,7 @@
 
         <!-- 已检查后展开的逐空讲解（再次作答即收起，须重查） -->
         <div v-if="st[i].checked" class="fill-why">
+          <button v-if="st[i].marks.includes(false)" class="btn sm" @click="study(i)">回看推导，再做一次 / Review and retry</button>
           <p v-for="(bl, ki) in it.blanks" :key="'w' + ki" class="fill-why-line">
             <span class="fill-why-no">{{ ki + 1 }}</span>
             <span class="fill-why-body bi duo" v-html="bi(bl.why.zh, bl.why.en)"></span>
@@ -914,27 +927,53 @@
       },
     },
     watch: {
-      source: { immediate: true, handler() { this.loadDone(); this.openItem(this.firstUnDone()); } },
-      items() { this.openItem(this.firstUnDone()); },   // 题库可能随讲数据懒加载注入
+      source: { immediate: true, handler() { this.loadDone(); this.restoreProgress(); } },
+      items() { this.restoreProgress(); },   // 题库可能随讲数据懒加载注入
       shown() { this.$nextTick(() => this.renderTex()); },
       essay() { this.$nextTick(() => this.renderTex()); },
       cur() { this.$nextTick(() => this.renderTex()); },
     },
-    mounted() { this.$nextTick(() => this.renderTex()); },
+    mounted() {
+      this.$nextTick(() => this.renderTex());
+      this.retryListener = e => {
+        const row = e.detail;
+        if (row.source !== this.source || row.kind !== 'proof') return;
+        if (this.cur !== row.i) this.openItem(row.i);
+        this.essay = false; this.shown = row.step + 1; this.ans[row.step] = null; this.saveProgress();
+      };
+      window.addEventListener('course-retry', this.retryListener);
+    },
+    beforeUnmount() { window.removeEventListener('course-retry', this.retryListener); },
     setup() { return { bi }; },
     methods: {
       /* ── 状态 ── */
+      reviewRow(i) { return window.CourseReview.exercise(this.source, 'proof', this.cur, i); },
+      study(i) { window.dispatchEvent(new CustomEvent('course-study', {detail:this.reviewRow(i)})); },
+      saveProgress() {
+        if (!this.item) return;
+        window.CourseReview.write('proof/'+this.source, {id:this.item.id, shown:this.shown, ans:this.ans, essay:this.essay});
+      },
+      restoreProgress() {
+        const state = window.CourseReview.read('proof/'+this.source);
+        const i = this.items.findIndex(it => it.id === state?.id);
+        this.openItem(i < 0 ? this.firstUnDone() : i, false);
+        if (i >= 0 && Array.isArray(state.ans) && state.ans.length === this.steps.length) {
+          this.shown = Math.min(this.steps.length, Math.max(1,state.shown || 1));
+          this.ans = state.ans; this.essay = !!state.essay;
+        }
+      },
       firstUnDone() {
         const i = this.items.findIndex((it) => this.doneIds.indexOf(it.id) < 0);
         return i >= 0 ? i : 0;
       },
-      openItem(i) {
+      openItem(i, save = true) {
         const n = this.items.length;
         this.cur = n ? Math.min(Math.max(i || 0, 0), n - 1) : 0;
         this.shown = 1;
         this.essay = false;
         this.ans = this.steps.map(() => null);
         this.hintOn = this.steps.map(() => false);
+        if (save) this.saveProgress();
         this.$nextTick(() => this.renderTex());
       },
       /* ── 走步（同 ReasoningLab；blank 步答对才放行） ── */
@@ -945,12 +984,12 @@
       canNext() { return this.stepCleared(this.shown - 1); },
       next() {
         if (this.essay || this.shown >= this.steps.length || !this.canNext()) return;
-        this.shown++;
+        this.shown++; this.saveProgress();
         this.markDoneIfWalked();
         this.scrollStep(this.shown - 1);
       },
-      all() { this.essay = true; this.shown = this.steps.length; },
-      stepMode() { this.essay = false; },
+      all() { this.essay = true; this.shown = this.steps.length; this.saveProgress(); },
+      stepMode() { this.essay = false; this.saveProgress(); },
       restart() { this.openItem(this.cur); },
       scrollStep(i) {
         this.$nextTick(() => {
@@ -963,6 +1002,7 @@
         const bl = this.steps[i] && this.steps[i].blank;
         if (!bl || (this.ans[i] && this.ans[i].ok)) return;   // 答对后锁定
         this.ans[i] = { pick: ci, ok: judgeBlank(ci, bl) };
+        window.CourseReview.noteResult(this.reviewRow(i), this.ans[i].ok); this.saveProgress();
         this.markDoneIfWalked();
       },
       /* ── 完成持久化：走完最后一步且沿途 blank 全对 → 记 item id ── */
@@ -1061,7 +1101,7 @@
       </div>
 
       <div class="reason-wrap">
-        <div v-for="(st, i) in steps" :key="cur + '-' + i" :ref="'step' + i"
+        <div v-for="(st, i) in steps" :key="cur + '-' + i" :data-retry-key="reviewRow(i).key" :ref="'step' + i"
              class="reason-step deriv-step" :class="{ shown: essay || i < shown, now: (i === shown - 1 && !essay) }">
           <span class="rs-no">{{ i + 1 }}</span>
           <span v-if="st.blank" class="rs-link deriv-star"><span class="zh">★ 关键步 · 答对放行</span><span class="en">★ key step · answer to unlock</span></span>
@@ -1086,6 +1126,7 @@
               </button>
             </div>
             <div v-if="!(ans[i] && ans[i].ok)" class="deriv-aid">
+              <button v-if="ans[i] && !ans[i].ok" class="btn sm" @click="study(i)">回看推导，再做一次 / Review and retry</button>
               <button v-if="st.blank.hint != null && !hintOn[i]" type="button" class="btn ghost sm" @click="hintOn[i] = true">
                 💡 <span v-html="bi('看提示','Show hint')"></span>
               </button>

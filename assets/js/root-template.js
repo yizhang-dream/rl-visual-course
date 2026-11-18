@@ -175,6 +175,7 @@ window.ROOT_TEMPLATE = `
                 </div>
               </div>
             </div>
+            <button v-if="!readerPreview" class="save-block" :data-save-section="sec.id" :data-save-block="bi" :data-save-kind="blk.t==='widget'?'lab':'text'">{{ savedKeys.has(sec.id+'/'+bi) ? '★ 已收藏 / Saved' : (blk.t==='widget'?'☆ 收藏互动 / Save activity':'☆ 收藏此段 / Save passage') }}</button>
           </template>
 
           <nav class="sec-pn" aria-label="上一节 / 下一节 · Previous / Next section">
@@ -226,6 +227,7 @@ window.ROOT_TEMPLATE = `
   </div>
 
   <button type="button" data-reader-search class="btn reader-search">搜正文 / Search text</button>
+  <button v-if="!readerPreview" type="button" data-review-shelf class="btn review-launch">复习 / Review</button>
   <reader-panel v-if="!readerPreview"></reader-panel>
   <!-- 移动端导航按钮 -->
   <button class="fab-nav" @click="sidebarOpen=!sidebarOpen" aria-label="目录">

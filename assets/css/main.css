@@ -1993,3 +1993,10 @@ footer .footer-link:hover,
 .reader-search { position: fixed; z-index: 75; bottom: 10px; left: 12px; background: var(--bg); }
 @media (max-width:720px) { .reader-search { bottom: 2px; height: 36px; } }
 .reader-open main.content { overflow-y: hidden; scroll-behavior: auto; }
+.save-block { display:block; margin: -4px 0 16px auto; border:0; background:transparent; color:var(--ink-3); font:inherit; font-size:12px; cursor:pointer; }
+.save-block:hover,.save-block:focus-visible { color:var(--accent-deep); }
+.review-launch { position:fixed; z-index:75; bottom:10px; left:155px; background:var(--bg); }
+.review-row { display:flex; align-items:center; gap:8px; }
+.reader-body h3 { margin:16px 0 6px; }
+.reader-body h3:first-child { margin-top:0; }
+@media(max-width:720px) { .review-launch { bottom:2px; height:36px; } }

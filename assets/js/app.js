@@ -75,6 +75,7 @@
       theme: loadTheme(),
       themes: THEMES,
       loadError: 0,
+      savedKeys: window.CourseReview.savedKeys,
       readerPreview: window.CourseReader.preview,
       loadingLec: 0,              // 正在按需加载的讲号（0 = 无；驱动顶部加载占位）
       _observer: null,
@@ -286,6 +287,10 @@
           const labEl = labAnchor ? document.getElementById(labAnchor) : null;
           if (el && window.CourseReader.preview) {
             window.CourseReader.land(el, formulasReady);
+          } else if (el && this._pendingSpot?.section === id) {
+            const point = this._pendingSpot;
+            this._pendingSpot = null;
+            this.restoreSpot(el, point, formulasReady);
           } else if (labEl) {
             this.scrollToLab(labEl);   // 实验台深链：滚到该台而非节头
             this.flashLab(labEl);
@@ -377,7 +382,35 @@
         if (this.lectureFilter !== 0) return;  // 单讲视图仅一讲，折叠无意义
         this.lectureToggles = { ...this.lectureToggles, [lecture]: !this.isLectureOpen(lecture) };
       },
+      saveSpot() {
+        if (this.readerPreview || this.section !== 'lesson' || this._landing || this.loadingLec || document.body.classList.contains('reader-open')) return;
+        const root = this.$refs.content;
+        const top = root.getBoundingClientRect().top;
+        const blocks = root.querySelectorAll('[data-read-block]');
+        const el = Array.from(blocks).find(b => b.getBoundingClientRect().bottom > top + 3);
+        if (!el) return;
+        const section = el.closest('section.lesson-section');
+        window.CourseReview.write('position', { section: section.id.slice(4), block: Number(el.dataset.readBlock),
+          offset: top - el.getBoundingClientRect().top, label: section.querySelector('h2').innerText, hash: location.hash });
+      },
+      async restoreSpot(el, point, ready) {
+        this._landing = true;
+        try {
+          await ready;
+          await document.fonts.ready;
+          if (!el.isConnected || this.activeId !== point.section) return;
+          if (point.retry) window.dispatchEvent(new CustomEvent('course-retry', { detail: point.retry }));
+          await this.$nextTick();
+          const target = point.retry ? el.querySelector('[data-retry-key="' + point.retry.key + '"]') :
+            el.querySelector('[data-read-block="' + point.block + '"]');
+          const block = target || el;
+          const root = this.$refs.content;
+          root.scrollTo({ top: root.scrollTop + block.getBoundingClientRect().top - root.getBoundingClientRect().top + (point.offset || 0), behavior: 'instant' });
+        } finally { this._landing = false; }
+      },
       onScroll(e) {
+        clearTimeout(this._positionTimer);
+        if (!this.readerPreview) this._positionTimer = setTimeout(() => this.saveSpot(), 180);
         if (document.body.classList.contains('reader-open')) return;
         const el = e.target;
         const max = el.scrollHeight - el.clientHeight;
@@ -468,10 +501,27 @@
         });
         this._labObs.observe(root, { childList: true, subtree: true });
       });
+      this._goSpot = e => {
+        this._pendingSpot = e.detail;
+        if (location.hash === this.hashOf(e.detail.section)) this.syncFromHash(false);
+        else this.go(e.detail.section);
+      };
+      if (!this.readerPreview) {
+        window.addEventListener('course-reader-go', this._goSpot);
+        window.addEventListener('pagehide', this.saveSpot);
+        const spot = window.CourseReview.read('position');
+        if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && spot && spot.hash === location.hash && location.hash.startsWith('#sec-')) {
+          this._pendingSpot = spot;
+          history.replaceState(history.state, '', this.hashOf(spot.section));
+        }
+      }
       this.syncFromHash(false);   // 初始化：读 hash 恢复位置（深链/刷新保位，直达终态；
                                   //   深链落在未加载讲时先 await ensureLecture 再渲染）
     },
     beforeUnmount() {
+      clearTimeout(this._positionTimer);
+      window.removeEventListener('course-reader-go', this._goSpot);
+      window.removeEventListener('pagehide', this.saveSpot);
       window.removeEventListener('hashchange', this._route);
       if (this._navCtrl) this._navCtrl.disconnect();
       if (this._observer) this._observer.disconnect();
