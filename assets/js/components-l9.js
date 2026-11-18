@@ -238,7 +238,7 @@
     },
     mounted() { this.reset(); this.sampleBatch(200); },
     template: `
-    <div class="lab">
+    <div class="lab baseline-lab">
       <div class="lab-head">
         <span class="lab-title">基线不变性与方差实验台 · b=0 vs v_π vs 最优 b*(s) · Baseline Variance Lab</span>
       </div>
@@ -257,12 +257,12 @@
       <div class="lab-body">
         <div class="lab-stage" style="flex:1 1 380px">
           <div class="dist" style="gap:10px">
-            <div v-for="m in metrics" :key="m.key" class="dist-row" style="grid-template-columns:108px 1fr 132px">
+            <div v-for="m in metrics" :key="m.key" class="dist-row">
               <span class="dist-name" style="font-size:12px" v-html="bi(m.zh, m.en)"></span>
               <div class="dist-bar-track">
                 <div class="dist-bar" :style="{width: (m.exactVar / maxVar * 100)+'%', background: m.color}"></div>
               </div>
-              <span class="dist-val" style="font-size:11px;font-family:var(--mono)">Var={{ m.exactVar.toFixed(1) }} · ‖E‖={{ m.meanNorm.toFixed(3) }}<br><span v-if="m.empVar !== null"><span class="zh">样本</span><span class="en">Sample</span> Var={{ m.empVar.toFixed(1) }}</span></span>
+              <span class="dist-val" style="font-size:11px;font-family:var(--mono)">Var={{ m.exactVar.toFixed(1) }} · ‖E‖={{ m.meanNorm.toFixed(3) }}<br><span v-if="m.empVar !== null"><span class="zh">样本 </span><span class="en">Sample</span> Var={{ m.empVar.toFixed(1) }}</span></span>
             </div>
           </div>
         </div>

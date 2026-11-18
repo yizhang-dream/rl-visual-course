@@ -1965,3 +1965,12 @@ footer .footer-link:hover,
   .shell { height: calc(100dvh - 40px); }
   .fab-nav { margin-left: auto; }
 }
+
+.baseline-lab .dist-row { grid-template-columns: 108px minmax(24px, 1fr) 132px; }
+@media (max-width: 720px) {
+  .baseline-lab .dist-row { grid-template-columns: 1fr auto; }
+  .baseline-lab .dist-bar-track { grid-column: 1 / -1; grid-row: 2; }
+  .baseline-lab .lab-stage { flex-basis: auto !important; }
+  .baseline-lab .tally { flex-wrap: wrap; }
+  .baseline-lab .lab-title { padding-inline-end: 25px; }
+}
