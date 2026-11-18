@@ -10,10 +10,10 @@
 // 主题防闪烁：在样式表生效前定好 data-theme（与 index.html 同款机制）
 try { document.documentElement.dataset.theme = localStorage.getItem('rl-viz-theme') || 'chalk'; } catch (e) {}
 // 静态资源版本戳：与站点一致，靠它穿透浏览器长缓存
-window.RLV_VERSION = '20261118c';
+window.RLV_VERSION = '20261118d';
 </script>
-<link rel="stylesheet" href="assets/css/main.css?v=20261118c">
-<link rel="stylesheet" href="assets/css/subpage.css?v=20261118c">
+<link rel="stylesheet" href="assets/css/main.css?v=20261118d">
+<link rel="stylesheet" href="assets/css/subpage.css?v=20261118d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
 <style>
 /* ═══════════════════════════════════════════════════════════════
@@ -207,7 +207,7 @@ body {
 
   <section class="res-hero">
     <p class="res-kicker">Mathematics of RL · Official &amp; Community Map</p>
-    <h2 class="res-title"><span class="zh">这门课的官方资料与作业路线，一页看全</span><span class="en">Every official resource &amp; assignment guide, on one page</span></h2>
+    <h1 class="res-title"><span class="zh">这门课的官方资料与作业路线，一页看全</span><span class="en">Every official resource &amp; assignment guide, on one page</span></h1>
     <p class="res-lead">
       <span class="zh">课程官方视频共 54 集，中文版与英文版同号（第 n 集就是第 n 集）；本页按八个分组收齐官方入口、视频、教材、社区实现、外部补充课程与西湖大学 5 次作业对齐指南。所有外链实测于 2026-09-15。</span>
       <span class="en">The official video course has 54 episodes — the Chinese and English releases share the same numbering. Eight groups cover official gateways, videos, the textbook, community code, companion courses, and Westlake’s 5-assignment alignment guide. External links verified 2026-09-15.</span>
@@ -636,12 +636,16 @@ body {
 </main>
 
 <footer class="res-foot">
-  <span class="zh">资料索引 · 链接整理于 2026-09-15 · 2026-11 补全 A1–A5 对齐 · 返回<a href="index.html">课堂</a>或<a href="graph3d.html">知识星图</a></span>
-  <span class="en">Resources · links verified 2026-09-15 · A1–A5 map added 2026-11 · back to the <a href="index.html">classroom</a> or the <a href="graph3d.html">constellation</a></span>
+  <span class="zh">资料索引 · 链接整理于 2026-09-15 · 2026-11 补全 A1–A5 对齐</span>
+  <span class="en">Resources · links verified 2026-09-15 · A1–A5 map added 2026-11</span>
+  <div id="res-foot-nav" class="sp-foot-nav">
+    <span class="zh"><a href="index.html">课堂</a> · <a href="graph3d.html">知识星图</a> · <a href="lite.html">笔记本实验</a> · <a href="concordance.html">术语索引</a> · <a href="resources.html" aria-current="page">资料索引</a></span>
+    <span class="en"><a href="index.html">Classroom</a> · <a href="graph3d.html">Constellation</a> · <a href="lite.html">Notebook Lab</a> · <a href="concordance.html">Concordance</a> · <a href="resources.html" aria-current="page">Resources</a></span>
+  </div>
 </footer>
 
-<script src="assets/js/course-config.js?v=20261118c"></script>
-<script src="assets/js/subpage-shell.js?v=20261118c"></script>
+<script src="assets/js/course-config.js?v=20261118d"></script>
+<script src="assets/js/subpage-shell.js?v=20261118d"></script>
 <script>
 (function () {
   'use strict';
@@ -653,6 +657,9 @@ body {
         zh: '资料索引',
         en: 'Resources',
       });
+      if (window.SubpageShell.renderFooterLinks) {
+        window.SubpageShell.renderFooterLinks('#res-foot-nav', 'resources');
+      }
       window.SubpageShell.initControls();
     }
   }

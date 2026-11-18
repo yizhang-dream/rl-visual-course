@@ -98,6 +98,15 @@
       auxPageLinks() {
         return (Array.isArray(CFG.auxPages) ? CFG.auxPages : []).filter(p => p.id !== 'classroom');
       },
+      sitePages() {
+        return (Array.isArray(CFG.auxPages) && CFG.auxPages.length) ? CFG.auxPages : [
+          { id: 'classroom',   href: 'index.html',       zh: '课堂',       en: 'Classroom' },
+          { id: 'graph3d',     href: 'graph3d.html',     zh: '知识星图',   en: 'Constellation' },
+          { id: 'lite',        href: 'lite.html',        zh: '笔记本实验', en: 'Notebook Lab' },
+          { id: 'concordance', href: 'concordance.html', zh: '术语索引',   en: 'Concordance' },
+          { id: 'resources',   href: 'resources.html',   zh: '资料索引',   en: 'Resources' },
+        ];
+      },
       langModes() { return D.langModes; },
       navGroups() {
         return D.navGroups.filter(g => !this.lectureFilter || g.lecture === this.lectureFilter);
@@ -163,6 +172,20 @@
         try { localStorage.setItem(LANG_KEY, k); } catch { /* 写不进就本次会话不记 */ }
         document.body.dataset.lang = k;
         document.documentElement.lang = k === 'en' ? 'en' : 'zh-CN';
+        this.$nextTick(() => { if (this._navCtrl) this._navCtrl.remeasure(); });
+      },
+      onBrandClick(ev) {
+        if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0)) return;
+        if (ev) ev.preventDefault();
+        if (this._navCtrl) this._navCtrl.close();
+        this.go('home');
+      },
+      onSiteNavClick(ev, p) {
+        if (this._navCtrl) this._navCtrl.close();
+        if (!p || p.id !== 'classroom') return;
+        if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0)) return;
+        if (ev) ev.preventDefault();
+        this.go('home');
       },
       setTheme(k) {
         this.theme = k;
@@ -409,6 +432,9 @@
       // 实验台注入兜底：懒加载组件晚挂载 / 组件内部 v-if 展开出的 .lab
       // （fill/deriv 题库异步就位等）也补上锚点与分享按钮；微任务去抖等一批变更落定
       this.$nextTick(() => {
+        if (this.$refs.topbar && window.SubpageShell && window.SubpageShell.bindResponsiveNav) {
+          this._navCtrl = window.SubpageShell.bindResponsiveNav(this.$refs.topbar);
+        }
         const root = this.$refs.content;
         if (!root || !('MutationObserver' in window)) return;
         let queued = false;
@@ -432,6 +458,7 @@
     },
     beforeUnmount() {
       window.removeEventListener('hashchange', this._route);
+      if (this._navCtrl) this._navCtrl.disconnect();
       if (this._observer) this._observer.disconnect();
       if (this._labObs) this._labObs.disconnect();
       clearTimeout(this._labFlashTimer);

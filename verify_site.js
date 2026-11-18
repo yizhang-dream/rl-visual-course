@@ -943,6 +943,123 @@ fs.mkdirSync(OUT, { recursive: true });
     console.log('audit assert: L7-L10 new labs, KaTeX/leak checks, and 1440x950 + 390x844 overflow checks passed');
   } catch (e) { errors.push('[audit] ' + e.message); }
 
+  // ── 五模块共享顶栏对称性与响应式折叠验收（桌面 1440×950 坐标对齐 + 移动 390×844 popover）──
+  try {
+    const deskCtx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
+    const dp = await deskCtx.newPage();
+    dp.on('pageerror', err => errors.push(`[nav-desk] pageerror: ${err.message}`));
+    const routes = [
+      { path: '',                  activeHref: 'index.html',       heroLinks: true },
+      { path: '#sec-l8-td-fa',     activeHref: 'index.html',       heroLinks: false },
+      { path: 'graph3d.html',      activeHref: 'graph3d.html',     heroLinks: false },
+      { path: 'lite.html',         activeHref: 'lite.html',        heroLinks: false },
+      { path: 'concordance.html',  activeHref: 'concordance.html', heroLinks: false },
+      { path: 'resources.html',    activeHref: 'resources.html',   heroLinks: false },
+    ];
+    let baseline = null;
+    for (const rt of routes) {
+      await dp.goto('http://localhost:8642/' + rt.path, { waitUntil: 'networkidle' });
+      await dp.waitForTimeout(350);
+      const info = await dp.evaluate(() => {
+        const hdr = document.querySelector('header.topbar, header.sp-topbar');
+        const inner = hdr ? hdr.querySelector('.topbar-inner') : null;
+        const brand = hdr ? hdr.querySelector('.brand') : null;
+        const nav = hdr ? hdr.querySelector('.site-nav') : null;
+        const theme = hdr ? hdr.querySelector('.theme-switch') : null;
+        const links = hdr ? [...hdr.querySelectorAll('.site-menu a')] : [];
+        const cur = links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href'));
+        const hr = hdr ? hdr.getBoundingClientRect() : null;
+        const ir = inner ? inner.getBoundingClientRect() : null;
+        const br = brand ? brand.getBoundingClientRect() : null;
+        const nr = nav ? nav.getBoundingClientRect() : null;
+        const tr = theme ? theme.getBoundingClientRect() : null;
+        const lr = links.map(a => {
+          const r = a.getBoundingClientRect();
+          return { href: a.getAttribute('href'), left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width) };
+        });
+        const heroHrefs = [...document.querySelectorAll('.hero-cta a')].map(a => a.getAttribute('href'));
+        const footHrefs = [...document.querySelectorAll('footer a')].map(a => a.getAttribute('href'));
+        return {
+          isWide: !!(hdr && hdr.classList.contains('is-wide')),
+          hdrH: hr ? Math.round(hr.height) : 0,
+          brandLeft: br ? Math.round(br.left) : -1,
+          brandTop: br ? Math.round(br.top) : -1,
+          navLeft: nr ? Math.round(nr.left) : -1,
+          navTop: nr ? Math.round(nr.top) : -1,
+          themeRightGap: (ir && tr) ? Math.round(ir.right - tr.right) : -1,
+          themeTop: tr ? Math.round(tr.top) : -1,
+          linkHrefs: links.map(a => a.getAttribute('href')),
+          linkRects: lr,
+          cur,
+          heroHrefs,
+          footHrefs,
+        };
+      });
+      ok(info.isWide, `[nav-desk] ${rt.path || 'index.html'} missing .is-wide at 1440px`);
+      ok(info.hdrH === 62, `[nav-desk] ${rt.path || 'index.html'} header height=${info.hdrH} (expect 62)`);
+      ok(info.linkHrefs.join(',') === 'index.html,graph3d.html,lite.html,concordance.html,resources.html',
+        `[nav-desk] ${rt.path || 'index.html'} nav links=${info.linkHrefs.join(',')}`);
+      ok(info.cur.length === 1 && info.cur[0] === rt.activeHref,
+        `[nav-desk] ${rt.path || 'index.html'} aria-current=${info.cur.join(',')} (expect ${rt.activeHref})`);
+      if (rt.heroLinks) {
+        for (const h of ['graph3d.html', 'lite.html', 'concordance.html', 'resources.html']) {
+          ok(info.heroHrefs.includes(h), `[nav-desk] Hero CTAs missing ${h}`);
+        }
+      }
+      if (rt.path !== 'graph3d.html') {
+        for (const h of ['index.html', 'graph3d.html', 'lite.html', 'concordance.html', 'resources.html']) {
+          ok(info.footHrefs.includes(h), `[nav-desk] ${rt.path || 'index.html'} footer missing ${h}`);
+        }
+      }
+      if (!baseline) {
+        baseline = info;
+      } else {
+        ok(Math.abs(info.brandLeft - baseline.brandLeft) <= 3,
+          `[nav-desk] ${rt.path} brandLeft=${info.brandLeft} vs ${baseline.brandLeft}`);
+        ok(Math.abs(info.navLeft - baseline.navLeft) <= 3,
+          `[nav-desk] ${rt.path} navLeft=${info.navLeft} vs ${baseline.navLeft}`);
+        ok(Math.abs(info.themeRightGap - baseline.themeRightGap) <= 3,
+          `[nav-desk] ${rt.path} themeRightGap=${info.themeRightGap} vs ${baseline.themeRightGap}`);
+        info.linkRects.forEach((lr, idx) => {
+          const br = baseline.linkRects[idx];
+          ok(Math.abs(lr.left - br.left) <= 3 && Math.abs(lr.top - br.top) <= 3,
+            `[nav-desk] ${rt.path} link[${idx}] (${lr.left},${lr.top}) vs (${br.left},${br.top})`);
+        });
+      }
+    }
+    await deskCtx.close();
+
+    // 移动端 390×844：折叠按钮可见、点击弹出 5 模块菜单、无横向溢出
+    const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mp = await mobCtx.newPage();
+    mp.on('pageerror', err => errors.push(`[nav-mob] pageerror: ${err.message}`));
+    for (const mUrl of ['', 'lite.html']) {
+      await mp.goto('http://localhost:8642/' + mUrl, { waitUntil: 'networkidle' });
+      await mp.waitForTimeout(300);
+      ok(await mp.isVisible('.site-menu-btn'), `[nav-mob] ${mUrl || 'index.html'} .site-menu-btn not visible`);
+      await mp.click('.site-menu-btn');
+      await mp.waitForTimeout(200);
+      const mobDiag = await mp.evaluate(() => {
+        const links = [...document.querySelectorAll('#site-nav-menu a')];
+        const visCount = links.filter(a => {
+          const r = a.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        }).length;
+        const inner = document.querySelector('.topbar-inner');
+        return {
+          visCount,
+          over: document.documentElement.scrollWidth - window.innerWidth,
+          hdrOver: inner ? (inner.scrollWidth - inner.clientWidth) : 0,
+        };
+      });
+      ok(mobDiag.visCount === 5, `[nav-mob] ${mUrl || 'index.html'} opened popover link count=${mobDiag.visCount} (expect 5)`);
+      ok(mobDiag.over <= 1 && mobDiag.hdrOver <= 1,
+        `[nav-mob] ${mUrl || 'index.html'} overflow=${mobDiag.over} hdrOver=${mobDiag.hdrOver}`);
+    }
+    await mobCtx.close();
+    console.log('nav-symmetry assert: 6 desktop routes + 2 mobile popover checks passed');
+  } catch (e) { errors.push('[nav-symmetry] ' + e.message); }
+
   await browser.close();
 
   // 汇总：断言计数 + 退出码（CI/脚本可据此判定失败；打印条件与退出条件同走 errors，避免口径分叉）

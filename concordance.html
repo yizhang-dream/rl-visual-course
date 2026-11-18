@@ -10,10 +10,10 @@
 // 主题防闪烁：在样式表生效前定好 data-theme（与 index.html / resources.html 同款机制）
 try { document.documentElement.dataset.theme = localStorage.getItem('rl-viz-theme') || 'chalk'; } catch (e) {}
 // 静态资源版本戳：与站点一致，靠它穿透浏览器长缓存
-window.RLV_VERSION = '20261118c';
+window.RLV_VERSION = '20261118d';
 </script>
-<link rel="stylesheet" href="assets/css/main.css?v=20261118c">
-<link rel="stylesheet" href="assets/css/subpage.css?v=20261118c">
+<link rel="stylesheet" href="assets/css/main.css?v=20261118d">
+<link rel="stylesheet" href="assets/css/subpage.css?v=20261118d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
 <style>
 /* ═══════════════════════════════════════════════════════════════
@@ -228,7 +228,7 @@ body {
 
   <section class="cc-hero">
     <p class="cc-kicker">Mathematics of RL · Term Concordance</p>
-    <h2 class="cc-title"><span class="zh">一个术语，全书哪里讲过？</span><span class="en">One term, every section that teaches it</span></h2>
+    <h1 class="cc-title"><span class="zh">一个术语，全书哪里讲过？</span><span class="en">One term, every section that teaches it</span></h1>
     <p class="cc-lead">
       <span class="zh">关键术语的反向索引：每个术语列出全书十讲中它出现过的所有小节，逐条深链直达课堂对应位置。术语表由脚本对全书小节文本构建期扫描生成（ <code>npm run build:concordance</code> ），匹配中文名、英文名与站点行文的别名写法。</span>
       <span class="en">A reverse index of key terms: each term lists every section of the ten lectures where it appears, with deep links into the classroom. The table is generated at build time by scanning section text (<code>npm run build:concordance</code>), matching Chinese names, English names and the site's own wording.</span>
@@ -253,13 +253,17 @@ body {
 </main>
 
 <footer class="cc-foot">
-  <span class="zh">术语索引 · 随全书内容构建 · 返回<a href="index.html">课堂</a>、<a href="graph3d.html">知识星图</a>或<a href="resources.html">资料索引</a></span>
-  <span class="en">Concordance · built from the whole book · back to the <a href="index.html">classroom</a>, the <a href="graph3d.html">constellation</a> or <a href="resources.html">resources</a></span>
+  <span class="zh">术语索引 · 随全书内容构建</span>
+  <span class="en">Concordance · built from the whole book</span>
+  <div id="cc-foot-nav" class="sp-foot-nav">
+    <span class="zh"><a href="index.html">课堂</a> · <a href="graph3d.html">知识星图</a> · <a href="lite.html">笔记本实验</a> · <a href="concordance.html" aria-current="page">术语索引</a> · <a href="resources.html">资料索引</a></span>
+    <span class="en"><a href="index.html">Classroom</a> · <a href="graph3d.html">Constellation</a> · <a href="lite.html">Notebook Lab</a> · <a href="concordance.html" aria-current="page">Concordance</a> · <a href="resources.html">Resources</a></span>
+  </div>
 </footer>
 
-<script src="assets/js/course-config.js?v=20261118c"></script>
-<script src="assets/js/subpage-shell.js?v=20261118c"></script>
-<script src="assets/js/concordance-data.js?v=20261118c"></script>
+<script src="assets/js/course-config.js?v=20261118d"></script>
+<script src="assets/js/subpage-shell.js?v=20261118d"></script>
+<script src="assets/js/concordance-data.js?v=20261118d"></script>
 <script>
 (function () {
   'use strict';
@@ -351,6 +355,9 @@ body {
         zh: '术语索引 · 全书反查',
         en: 'Concordance',
       });
+      if (window.SubpageShell.renderFooterLinks) {
+        window.SubpageShell.renderFooterLinks('#cc-foot-nav', 'concordance');
+      }
       window.SubpageShell.initControls();
     }
 

@@ -4,32 +4,52 @@
    加载顺序必须在 app.js 之前（app.js 以 window.ROOT_TEMPLATE 为根模板）。
    ═══════════════════════════════════════════════════════════ */
 window.ROOT_TEMPLATE = `
-  <!-- ═══════════ 顶部栏 ═══════════ -->
-  <header class="topbar">
+  <!-- ═══════════ 顶部栏（与四张辅助页共用同一五模块坐标骨架） ═══════════ -->
+  <header class="topbar" ref="topbar">
     <div class="topbar-inner">
-      <button class="brand" @click="go('home')" :aria-label="brandCfg.homeAria">
-        <span class="brand-logo">
+      <a class="brand" href="index.html" @click="onBrandClick($event)" :aria-label="brandCfg.homeAria">
+        <span class="brand-logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.4" height="5.4" rx="1"/><rect x="15.6" y="3" width="5.4" height="5.4" rx="1"/><rect x="3" y="15.6" width="5.4" height="5.4" rx="1"/><rect x="15.6" y="15.6" width="5.4" height="5.4" rx="1" fill="currentColor" stroke="none"/><path d="M8.4 5.7h7.2M5.7 8.4v7.2M18.3 8.4v7.2M8.4 18.3h7.2"/></svg>
         </span>
         <span class="brand-text">
-          <strong>{{ brandCfg.zh }}</strong>
+          <strong class="zh">{{ brandCfg.zh }}</strong>
+          <strong class="en">{{ brandCfg.en || brandCfg.zh }}</strong>
           <em>{{ brandCfg.subtitle }}</em>
         </span>
-      </button>
+      </a>
+
+      <nav class="site-nav" aria-label="课程模块导航 / Course modules">
+        <button type="button" class="site-menu-btn"
+                popovertarget="site-nav-menu" popovertargetaction="toggle"
+                aria-controls="site-nav-menu" aria-expanded="false">
+          <svg viewBox="0 0 18 14" width="15" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 2h16M1 7h16M1 12h16"/></svg>
+          <span class="zh">模块</span><span class="en">Modules</span>
+        </button>
+        <ul id="site-nav-menu" class="site-menu" popover="auto">
+          <li v-for="p in sitePages" :key="p.id">
+            <a :href="p.href" :aria-current="p.id === 'classroom' ? 'page' : null" @click="onSiteNavClick($event, p)">
+              <span class="zh">{{ p.zh }}</span>
+              <span class="en">{{ p.en }}</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
 
       <div class="topbar-center">
-        <div class="scroll-track"><div class="scroll-bar" :style="{width: scrollPct + '%'}"></div></div>
+        <div class="scroll-track" v-show="section==='lesson'"><div class="scroll-bar" :style="{width: scrollPct + '%'}"></div></div>
       </div>
 
       <div class="lang-switch" role="group" aria-label="语言 / Language">
         <button v-for="m in langModes" :key="m.key"
                 :class="['lang-btn', {active: lang===m.key}]"
+                :aria-pressed="lang===m.key ? 'true' : 'false'"
                 @click="setLang(m.key)">{{ m.label }}</button>
       </div>
 
       <div class="theme-switch" role="group" aria-label="主题 / Theme">
         <button v-for="t in themes" :key="t.key"
                 :class="['theme-btn', {active: theme===t.key}]"
+                :aria-pressed="theme===t.key ? 'true' : 'false'"
                 :title="t.label" :aria-label="t.label"
                 @click="setTheme(t.key)">
           <span class="sw-dot" :style="{background: t.dot}"></span>
@@ -186,16 +206,16 @@ window.ROOT_TEMPLATE = `
         </p>
         <p class="bi-footer" style="margin-top:5px">
           <span>
-            <template v-for="(p,pi) in auxPageLinks" :key="p.id">
+            <template v-for="(p,pi) in sitePages" :key="p.id">
               <span v-if="pi > 0"> · </span>
-              <a class="footer-link" :href="p.href">{{ p.zh }}</a>
+              <a class="footer-link" :href="p.href" :aria-current="p.id === 'classroom' ? 'page' : null" @click="onSiteNavClick($event, p)">{{ p.zh }}</a>
             </template>
             <span v-if="footerCfg.licenseHref"> · <a class="footer-link" :href="footerCfg.licenseHref" target="_blank" rel="noopener">{{ footerCfg.licenseLabel.zh }}</a></span>
           </span>
           <span>
-            <template v-for="(p,pi) in auxPageLinks" :key="'en'+p.id">
+            <template v-for="(p,pi) in sitePages" :key="'en'+p.id">
               <span v-if="pi > 0"> · </span>
-              <a class="footer-link" :href="p.href">{{ p.en }}</a>
+              <a class="footer-link" :href="p.href" :aria-current="p.id === 'classroom' ? 'page' : null" @click="onSiteNavClick($event, p)">{{ p.en }}</a>
             </template>
             <span v-if="footerCfg.licenseHref"> · <a class="footer-link" :href="footerCfg.licenseHref" target="_blank" rel="noopener">{{ footerCfg.licenseLabel.en }}</a></span>
           </span>

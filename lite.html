@@ -10,10 +10,10 @@
 // 主题防闪烁：在样式表生效前定好 data-theme（与 index.html 同款机制）
 try { document.documentElement.dataset.theme = localStorage.getItem('rl-viz-theme') || 'chalk'; } catch (e) {}
 // 静态资源版本戳：与站点一致，靠它穿透浏览器长缓存
-window.RLV_VERSION = '20261118c';
+window.RLV_VERSION = '20261118d';
 </script>
-<link rel="stylesheet" href="assets/css/main.css?v=20261118c">
-<link rel="stylesheet" href="assets/css/subpage.css?v=20261118c">
+<link rel="stylesheet" href="assets/css/main.css?v=20261118d">
+<link rel="stylesheet" href="assets/css/subpage.css?v=20261118d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📓</text></svg>">
 <style>
 /* ═══════════════════════════════════════════════════════════════
@@ -186,7 +186,7 @@ body {
 
   <section class="nbl-hero">
     <p class="nbl-kicker">JupyterLite · Pyodide · 零安装</p>
-    <h2 class="nbl-title"><span class="zh">在浏览器里亲手跑强化学习</span><span class="en">Run RL code, right in the browser</span></h2>
+    <h1 class="nbl-title"><span class="zh">在浏览器里亲手跑强化学习</span><span class="en">Run RL code, right in the browser</span></h1>
     <p class="nbl-lead">
       <span class="zh">真 Jupyter 界面、真 Python 内核（Pyodide/WebAssembly），无需安装任何东西。每本笔记本都带 assert 自检格——全部跑绿即通过；NB0 会带你复刻 4×4 GridWorld，并与主站作业世界逐条对齐。</span>
       <span class="en">A real Jupyter UI with a real Python kernel (Pyodide/WebAssembly) — nothing to install. Every notebook ships with self-check cells; turn them all green to pass. NB0 rebuilds the 4×4 GridWorld and aligns it with the assignment world on the main site.</span>
@@ -222,14 +222,18 @@ body {
 </main>
 
 <footer class="nbl-foot">
-  <span class="zh">笔记本实验室 · 构建与重建说明见 <a href="lite-build/build.md">lite-build/build.md</a> · 返回<a href="index.html">课堂</a>或<a href="graph3d.html">知识星图</a></span>
-  <span class="en">Notebook Lab · build docs in <a href="lite-build/build.md">lite-build/build.md</a> · back to the <a href="index.html">classroom</a> or the <a href="graph3d.html">constellation</a></span>
+  <span class="zh">笔记本实验室 · 构建与重建说明见 <a href="lite-build/build.md">lite-build/build.md</a></span>
+  <span class="en">Notebook Lab · build docs in <a href="lite-build/build.md">lite-build/build.md</a></span>
+  <div id="nbl-foot-nav" class="sp-foot-nav">
+    <span class="zh"><a href="index.html">课堂</a> · <a href="graph3d.html">知识星图</a> · <a href="lite.html" aria-current="page">笔记本实验</a> · <a href="concordance.html">术语索引</a> · <a href="resources.html">资料索引</a></span>
+    <span class="en"><a href="index.html">Classroom</a> · <a href="graph3d.html">Constellation</a> · <a href="lite.html" aria-current="page">Notebook Lab</a> · <a href="concordance.html">Concordance</a> · <a href="resources.html">Resources</a></span>
+  </div>
 </footer>
 
 <!-- 课程清单 + 公共外壳 + NB 清单数据源 -->
-<script src="assets/js/course-config.js?v=20261118c"></script>
-<script src="assets/js/subpage-shell.js?v=20261118c"></script>
-<script src="assets/js/nb-manifest.js?v=20261118c" onerror="window.__NB_MANIFEST_MISS = true"></script>
+<script src="assets/js/course-config.js?v=20261118d"></script>
+<script src="assets/js/subpage-shell.js?v=20261118d"></script>
+<script src="assets/js/nb-manifest.js?v=20261118d" onerror="window.__NB_MANIFEST_MISS = true"></script>
 <script>
 (function () {
   'use strict';
@@ -378,6 +382,9 @@ body {
         zh: '笔记本实验室',
         en: 'Notebook Lab',
       });
+      if (window.SubpageShell.renderFooterLinks) {
+        window.SubpageShell.renderFooterLinks('#nbl-foot-nav', 'lite');
+      }
       window.SubpageShell.initControls();
     }
     renderCards();

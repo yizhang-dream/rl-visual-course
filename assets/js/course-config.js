@@ -8,7 +8,7 @@
 
   var cfg = {
     id: 'rl-viz',
-    version: '20261118c',
+    version: '20261118d',
     liveOrigin: 'https://rl.xn--ltr42g543b.cn',
     repoUrl: 'https://github.com/yizhang-dream/rl-visual-course',
     defaultTheme: 'chalk',
@@ -49,6 +49,7 @@
         { kind: 'go', target: 'l7-qlearning', cls: 'btn', icon: '⚖️', zh: '直达 Q-learning', en: 'Q-learning' },
         { kind: 'link', href: 'graph3d.html', cls: 'btn ghost', icon: '🌌', zh: '知识星图', en: 'Knowledge Map' },
         { kind: 'link', href: 'lite.html', cls: 'btn ghost', icon: '📓', zh: '笔记本实验室', en: 'Notebook Lab' },
+        { kind: 'link', href: 'concordance.html', cls: 'btn ghost', icon: '🔍', zh: '术语索引', en: 'Concordance' },
         { kind: 'link', href: 'resources.html', cls: 'btn ghost', icon: '📚', zh: '资料索引', en: 'Resources' },
       ],
     },
