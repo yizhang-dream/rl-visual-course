@@ -70,7 +70,7 @@
     kicker: 'L3 · §3.3.3',
     title: { zh: '压缩映射定理：非线性方程的万能钥匙', en: 'The Contraction Mapping Theorem: Master Key for Nonlinear Equations' },
     blocks: [
-      { t: 'p', zh: '<strong>不动点（fixed point）</strong>：满足 f(x*) = x* 的点——映到自己。<strong>压缩映射（contraction mapping）</strong>：存在 γ ∈ (0,1) 使 ‖f(x₁) − f(x₂)‖ ≤ γ‖x₁ − x₂‖ 对一切 x₁, x₂ 成立——每映射一次，任意两点的距离至少压缩到 γ 倍。书上的三个例子都值得过一遍：f(x) = 0.5x（压缩系数 0.5）；f(x) = Ax（‖A‖ ≤ γ < 1）；f(x) = 0.5 sin x（中值定理：|0.5cos x₃| ≤ 0.5）。', en: 'A <strong>fixed point</strong> satisfies f(x*) = x* — it maps to itself. A <strong>contraction mapping</strong> admits γ ∈ (0,1) with ‖f(x₁) − f(x₂)‖ ≤ γ‖x₁ − x₂‖ for all x₁, x₂ — each application shrinks every pairwise distance by at least a factor γ. The book\'s three examples are all worth a pass: f(x) = 0.5x (factor 0.5); f(x) = Ax (‖A‖ ≤ γ < 1); f(x) = 0.5 sin x (mean value theorem: |0.5cos x₃| ≤ 0.5).' },
+      { t: 'p', zh: '<strong>不动点（fixed point）</strong>：满足 f(x*) = x* 的点——映到自己。<strong>压缩映射（contraction mapping）</strong>：存在 γ ∈ (0,1) 使 ‖f(x₁) − f(x₂)‖ ≤ γ‖x₁ − x₂‖ 对一切 x₁, x₂ 成立——每映射一次，任意两点的距离至多为原距离的 γ 倍（原距离 10、γ=0.8 时，新距离可以是 8 或 3）。书上的三个例子都值得过一遍：f(x) = 0.5x（压缩系数 0.5）；f(x) = Ax（‖A‖ ≤ γ < 1）；f(x) = 0.5 sin x（中值定理：|0.5cos x₃| ≤ 0.5）。', en: 'A <strong>fixed point</strong> satisfies f(x*) = x* — it maps to itself. A <strong>contraction mapping</strong> admits γ ∈ (0,1) with ‖f(x₁) − f(x₂)‖ ≤ γ‖x₁ − x₂‖ for all x₁, x₂ — each application shrinks every pairwise distance to at most a fraction γ. The book\'s three examples are all worth a pass: f(x) = 0.5x (factor 0.5); f(x) = Ax (‖A‖ ≤ γ < 1); f(x) = 0.5 sin x (mean value theorem: |0.5cos x₃| ≤ 0.5).' },
       { t: 'widget', component: 'l3-contraction' },
       { t: 'formula', lbl: '压缩映射定理 · Theorem 3.1',
         html: '若 <i class="fx-inline" data-tex="f"></i> 是压缩映射，则 <i class="fx-inline" data-tex="x = f(x)"></i> 的不动点 <i class="fx-inline" data-tex="x^*"></i> <span class="mt">存在</span>、<span class="mt">唯一</span>，且 <i class="fx-inline" data-tex="x_{k+1} = f(x_k)"></i> 从<strong>任何</strong> <i class="fx-inline" data-tex="x_0"></i> 出发都<span class="mt">指数速度</span>收敛到 <i class="fx-inline" data-tex="x^*"></i>' },
@@ -387,7 +387,7 @@ if __name__ == "__main__":
               en: ['it suffices that some single pair x₁, x₂ moves closer', '‖f(x₁)−f(x₂)‖ ≤ γ‖x₁−x₂‖ holds for all x₁, x₂', 'γ is a magnification factor: the larger γ, the larger the per-round error'] },
             answer: 1,
             why: { zh: '定义要求「一切点对」的距离都至少缩到 γ 倍，一对缩小不算数——书例 f(x) = 0.5 sin x 靠中值定理 |0.5cos x₃| ≤ 0.5 在全轴验证。γ 是收缩比不是放大系数：误差估计 ‖v_k−v*‖ ≤ γ^k‖v₀−v*‖ 里 γ 越接近 1，每轮只压走 1−γ 份额，收敛越慢。',
-              en: 'The definition demands that every pair of points shrink by at least a factor γ — one lucky pair proves nothing; the book’s f(x) = 0.5 sin x is verified on the whole axis via the mean value theorem, |0.5cos x₃| ≤ 0.5. γ is a contraction ratio, not a magnifier: in the error bound ‖v_k−v*‖ ≤ γ^k‖v₀−v*‖, the closer γ is to 1, the thinner the 1−γ share squeezed out per round and the slower the convergence.' } },
+              en: 'The definition demands that every pair of points shrink to at most a fraction γ — one lucky pair proves nothing; the book’s f(x) = 0.5 sin x is verified on the whole axis via the mean value theorem, |0.5cos x₃| ≤ 0.5. γ is a contraction ratio, not a magnifier: in the error bound ‖v_k−v*‖ ≤ γ^k‖v₀−v*‖, the closer γ is to 1, the thinner the 1−γ share squeezed out per round and the slower the convergence.' } },
         ],
       },
       {

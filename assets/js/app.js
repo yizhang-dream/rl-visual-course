@@ -73,6 +73,7 @@
       lectureToggles: {},         // 讲级折叠的用户手动开关：{ lecture: true|false }（会话内记住）
       theme: loadTheme(),
       themes: THEMES,
+      loadError: 0,
       loadingLec: 0,              // 正在按需加载的讲号（0 = 无；驱动顶部加载占位）
       _observer: null,
     }),
@@ -230,14 +231,19 @@
         const id = (m && known(m[1])) ? m[1]
           : (labTarget && known(labTarget.section)) ? labTarget.section
           : 'home';
-        if (id === 'home') { this.applyRoute('home', smooth); return; }
+        this.loadError = 0;
+        if (id === 'home') { ++this._routeSeq; this.loadingLec = 0; this.applyRoute('home', smooth); return; }
         const lec = this.lectureOf(id);
         if (!lec) return;
         const seq = ++this._routeSeq;          // 竞态守卫：只有最新一次导航有权落位
         // ensureLecture 幂等：已加载的讲返回已决议 Promise，不显示加载占位
         this.loadingLec = lec;
         try { await window.RLVLoader.ensureLecture(lec); }
-        catch (e) { console.error('[route] L' + lec + ' 讲内容加载失败，仍尝试渲染导航骨架', e); }
+        catch (e) {
+          if (seq === this._routeSeq) { this.loadingLec = 0; this.loadError = lec; }
+          console.error(e);
+          return;
+        }
         if (seq !== this._routeSeq) return;    // 等待期间用户又导航了：让最新一次接管
         this.loadingLec = 0;
         this.applyRoute(id, smooth, labTarget && labTarget.anchor);
@@ -259,7 +265,7 @@
         if (this.lectureFilter !== grp.lecture) this.lectureFilter = grp.lecture;
         this.section = 'lesson';
         this.activeId = id;          // 侧栏高亮立即跟随（不等滚动事件）
-        this.markVisited(id);
+
         // SEO：单讲视图标题同步为「L讲号 讲名 · RL 可视化课堂」
         const lecMeta = D.otherLectures.find(l => l.no === grp.lecture);
         if (lecMeta) {
@@ -272,7 +278,7 @@
           const el = document.getElementById('sec-' + id);
           // 实验台锚点/分享按钮统一注入（幂等；锚点就位后深链才有所指）
           if (window.RLV && window.RLV.enhanceLabs) window.RLV.enhanceLabs(this.$refs.content);
-          this.renderFormulas();   // 当前视图含 .formula 块时懒加载 KaTeX 并渲染
+          const formulasReady = this.renderFormulas();   // 当前视图含 .formula 块时懒加载 KaTeX 并渲染
           // 深链/刷新恢复（smooth=false）：目标节 reveal 直达终态，不播 stagger
           this.setupReveal(smooth ? null : el);
           const labEl = labAnchor ? document.getElementById(labAnchor) : null;
@@ -280,7 +286,11 @@
             this.scrollToLab(labEl);   // 实验台深链：滚到该台而非节头
             this.flashLab(labEl);
           } else if (el) {
+            this.markVisited(id);
             this.scrollToSec(el, smooth);
+            if (!smooth) Promise.resolve(formulasReady).then(() => {
+              if (location.hash === this.hashOf(id)) this.scrollToSec(el, false);
+            });
           }
         });
       },
@@ -370,7 +380,7 @@
         if (this.section === 'lesson') {
           const heads = document.querySelectorAll('.lesson-section');
           let cur = null;
-          heads.forEach(h => { if (h.getBoundingClientRect().top < 130) cur = h.id.replace('sec-', ''); });
+          heads.forEach(h => { if (h.getBoundingClientRect().top <= el.getBoundingClientRect().top + Math.max(24, el.clientHeight * 0.16)) cur = h.id.replace('sec-', ''); });
           // 只标记当前激活节（不再把上方全部标完成）；URL 静默跟随（不刷历史栈）
           if (cur && cur !== this.activeId) {
             this.activeId = cur;

@@ -27,7 +27,7 @@
   const ViSim = {
     name: 'L4ViSim',
     components: { GridBoard: GB() },
-    data: () => ({ k: 0, v: [0, 0, 0, 0], hist: [], playing: false, timer: null, world: '2x2', gamma: 0.9 }),
+    data: () => ({ k: 0, v: [0, 0, 0, 0], hist: [], playing: false, timer: null, world: '2x2', gamma: 0.9, prediction: null }),
     computed: {
       cfg() {
         return this.world === '2x2' ? W2 : { size: 4, forbidden: [8, 10], target: 12, mode: 'book' };
@@ -66,7 +66,7 @@
         this.timer = setInterval(() => this.sweep(), 700);
       },
       stop() { this.playing = false; if (this.timer) { clearInterval(this.timer); this.timer = null; } },
-      reset() { this.stop(); this.v = new Array(this.n).fill(0); this.k = 0; this.hist = []; },
+      reset() { this.stop(); this.prediction = null; this.v = new Array(this.n).fill(0); this.k = 0; this.hist = []; },
       back() { this.stop(); const h = this.hist.pop(); if (h) { this.v = h.v; this.k--; } },
     },
     unmounted() { this.stop(); },
@@ -85,6 +85,15 @@
                       :policy="pi" :values="v.map(x=>+x.toFixed(1))"/>
         </div>
         <div class="lab-side">
+          <div v-if="world==='2x2' && k===0"><label>预测 / Predict q₁(s₁, ↓)
+            <select v-model="prediction"><option :value="null">选择 / Choose</option><option>0.00</option><option>0.90</option><option>1.00</option></select>
+          </label></div>
+          <p v-if="world==='2x2' && k===1" role="status">
+            <strong v-if="prediction">{{ prediction === '0.90' ? '✓' : '↻' }} {{ prediction }} → </strong>
+            q₁(s₁, ↓) = 0 + 0.9 × v₁(s₃) = 0.90.
+            <span class="zh">第一轮得到 v₁(s₃)=1。此时右表用 v₁ 计算下一轮候选值，网格仍显示 v₁。</span>
+            <span class="en">Sweep one gives v₁(s₃)=1. The table previews the next backup using v₁; the grid displays v₁.</span>
+          </p>
           <div class="play-ctl">
             <button class="btn primary" @click="play">{{ playing ? '⏸ 暂停' : '▶ 迭代' }}</button>
             <button class="btn" @click="sweep">⏭ 一轮</button>

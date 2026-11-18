@@ -1145,7 +1145,8 @@
     },
     setup() { return { bi }; },
     methods: {
-      hrefOf(e) { return this.liteOriginPrefix + 'lite/lab/index.html?path=notebooks/' + e.file; },
+      hrefOf(e) { const view = matchMedia('(max-width: 720px)').matches ? 'notebooks' : 'lab';
+        return this.liteOriginPrefix + 'lite/' + view + '/index.html?path=notebooks/' + e.file; },
       levelText(lv) {
         const en = this.$root && this.$root.lang === 'en';
         if (lv >= 3) return en ? 'challenge' : '挑战';

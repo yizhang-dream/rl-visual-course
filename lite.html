@@ -10,10 +10,10 @@
 // 主题防闪烁：在样式表生效前定好 data-theme（与 index.html 同款机制）
 try { document.documentElement.dataset.theme = localStorage.getItem('rl-viz-theme') || 'chalk'; } catch (e) {}
 // 静态资源版本戳：与站点一致，靠它穿透浏览器长缓存
-window.RLV_VERSION = '20261118d';
+window.RLV_VERSION = '20261119a';
 </script>
-<link rel="stylesheet" href="assets/css/main.css?v=20261118d">
-<link rel="stylesheet" href="assets/css/subpage.css?v=20261118d">
+<link rel="stylesheet" href="assets/css/main.css?v=20261119a">
+<link rel="stylesheet" href="assets/css/subpage.css?v=20261119a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📓</text></svg>">
 <style>
 /* ═══════════════════════════════════════════════════════════════
@@ -207,11 +207,11 @@ body {
     </div>
     <div class="nbl-launch-row">
       <a class="nbl-launch" href="lite/lab/index.html?path=notebooks/nb0-tour.ipynb">
-        <span class="zh">打开 JupyterLab · 从 NB0 开始 →</span><span class="en">Open JupyterLab · start with NB0 →</span>
+        <span class="zh">打开实验 · 从 NB0 开始 →</span><span class="en">Open notebook · start with NB0 →</span>
       </a>
       <span class="nbl-launch-note">
-        <span class="zh">深链直达某本笔记本请用下方卡片</span>
-        <span class="en">use a card below to jump to a specific notebook</span>
+        <span class="zh">选中代码单元后用运行按钮执行；首次启动需等待 Python 内核就绪。</span>
+        <span class="en">Select a code cell and press Run once the Python kernel is ready.</span>
       </span>
     </div>
   </section>
@@ -231,9 +231,9 @@ body {
 </footer>
 
 <!-- 课程清单 + 公共外壳 + NB 清单数据源 -->
-<script src="assets/js/course-config.js?v=20261118d"></script>
-<script src="assets/js/subpage-shell.js?v=20261118d"></script>
-<script src="assets/js/nb-manifest.js?v=20261118d" onerror="window.__NB_MANIFEST_MISS = true"></script>
+<script src="assets/js/course-config.js?v=20261119a"></script>
+<script src="assets/js/subpage-shell.js?v=20261119a"></script>
+<script src="assets/js/nb-manifest.js?v=20261119a" onerror="window.__NB_MANIFEST_MISS = true"></script>
 <script>
 (function () {
   'use strict';
@@ -370,6 +370,11 @@ body {
         + '</article>';
     });
     grid.innerHTML = html;
+    if (matchMedia('(max-width: 720px)').matches) {
+      document.querySelectorAll('a[href*="lite/lab/index.html?path="]').forEach(link => {
+        link.href = link.href.replace('/lite/lab/index.html', '/lite/notebooks/index.html');
+      });
+    }
     probeFiles(manifest);
     if (window.SubpageShell) window.SubpageShell.resolveMirrorLiteLinks(document);
   }

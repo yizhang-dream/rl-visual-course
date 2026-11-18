@@ -1955,3 +1955,13 @@ footer .footer-link:hover,
 @media print {
   .lab-share { display: none !important; }
 }
+
+@media (max-width: 720px) {
+  .formula-card { padding-inline: 10px; }
+  .formula-card .fx-math { overflow-x: auto; text-align: start; }
+  .formula-card .fx-math .katex-display { width: max-content; min-width: 100%; }
+  .formula-card:has(.fx-math)::after { content: "长公式可横滑 · Swipe long equations →"; display: block; font: 11px/1.5 var(--font); color: var(--ink-3); text-align: end; }
+  .fab-nav { position: static; justify-self: end; margin: 2px 12px; width: 36px; height: 36px; }
+  .shell { height: calc(100dvh - 40px); }
+  .fab-nav { margin-left: auto; }
+}

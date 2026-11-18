@@ -125,6 +125,7 @@ window.ROOT_TEMPLATE = `
     <main class="content" ref="content" @scroll="onScroll">
 
       <!-- 按讲懒加载占位：进入未加载讲时显示（深链冷启动 / 跨讲跳转 / 讲筛选） -->
+      <div v-if="loadError" role="alert">L{{ loadError }} 加载失败 / Load failed <button @click="syncFromHash(false)">重试 / Retry</button></div>
       <div v-if="loadingLec" class="lazy-loading" role="status" aria-live="polite">
         <span class="ll-spinner" aria-hidden="true"></span>
         <span class="ll-text">

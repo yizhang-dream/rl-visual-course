@@ -89,8 +89,8 @@
       { t: 'formula', lbl: "探索-利用权衡的梯度重写 · Exploration–Exploitation Rewrite (L9 Slides 42–46)",
         tex: String.raw`\theta_{t+1} = \theta_t + \alpha\,\beta_t\,\nabla_\theta \pi(a_t\mid s_t,\theta_t), \qquad \beta_t = \frac{q_t(s_t,a_t)}{\pi(a_t\mid s_t,\theta_t)}`,
         note: "分子 <i class=\"fx-inline\" data-tex=\"q_t\"></i> 驱动利用高价值动作，分母 <i class=\"fx-inline\" data-tex=\"\\pi(a_t|s_t,\\theta_t)\"></i> 给低概率动作意外获得高回报时更大的更新倍率以保障探索" },
-      { t: 'p', zh: '书上的简洁读法（式 9.33）值得背下来：更新后 <strong>ln π($a_{t}$|$s_{t}$) 变大当且仅当 $G_{t}$ > 0</strong>（折扣情形）——这次经历好，就提高这套动作的概率。注意两点：① 它是 <strong>on-policy</strong> 的（梯度定义在当前策略的分布上）；② 收敛到<strong>局部</strong>最优（θ 的非凸优化），全局最优要碰运气或加技巧。', en: 'The book’s compact reading (Eq. 9.33) is worth memorising: after the update, <strong>ln π($a_{t}$|$s_{t}$) grows if and only if $G_{t}$ > 0</strong> (discounted case) — a good experience raises the probability of exactly those actions. Two caveats: ① it is <strong>on-policy</strong> (the gradient is defined on the current policy’s distribution); ② it converges to a <strong>local</strong> optimum (θ optimisation is nonconvex) — global optimality needs luck or extra machinery.' },
-      { t: 'p', zh: '<strong>式里那个 $\\gamma^{t}$ 是什么角色？</strong>折扣情形下 J 的定义把 t 步之后的回报按 $\\gamma^{t}$ 折价——一个动作离回合起点越远，它对度量的「责任」越轻（它的好回报隔了 t 步折扣才传导回起点价值）。更新式里的 $\\gamma^{t}$ 就是这份责任的账面折价。工程小窍门（见代码精讲）：把 $\\gamma^{t}$ 折进 $G_{t}$ 的倒推递推里，更新行里就不必显式再写——G 本身已带上折扣的「利息」。', en: '<strong>What role does the $\\gamma^{t}$ in the formula play?</strong> In the discounted case, J’s definition discounts rewards t steps ahead by $\\gamma^{t}$ — the farther an action sits from the episode start, the lighter its “responsibility” toward the metric (its rewards pass through t steps of discounting before reaching the start-state value). The $\\gamma^{t}$ in the update is exactly this book-keeping discount of responsibility. An engineering trick (see the code walkthrough): fold $\\gamma^{t}$ into the backward recursion of $G_{t}$, and the update line need not write it explicitly — G already carries the discount’s “interest”.' },
+      { t: 'p', zh: '书上的简洁读法（式 9.33）值得背下来：更新后 <strong>ln π($a_{t}$|$s_{t}$) 变大当且仅当 $G_{t}$ > 0</strong>（折扣情形）——这次经历好，就提高这套动作的概率。注意两点：① 它是 <strong>on-policy</strong> 的（梯度定义在当前策略的分布上）；② 一般非凸目标没有局部最优保证（θ 的非凸优化），全局最优要碰运气或加技巧。', en: 'The book’s compact reading (Eq. 9.33) is worth memorising: after the update, <strong>ln π($a_{t}$|$s_{t}$) grows if and only if $G_{t}$ > 0</strong> (discounted case) — a good experience raises the probability of exactly those actions. Two caveats: ① it is <strong>on-policy</strong> (the gradient is defined on the current policy’s distribution); ② it has no general guarantee of reaching a local optimum (θ optimisation is nonconvex) — global optimality needs luck or extra machinery.' },
+      { t: 'p', zh: '<strong>式里那个 $\\gamma^{t}$ 是什么角色？</strong>折扣情形下 J 的定义把 t 步之后的回报按 $\\gamma^{t}$ 折价——一个动作离回合起点越远，它对度量的「责任」越轻（它的好回报隔了 t 步折扣才传导回起点价值）。更新式里的 $\\gamma^{t}$ 就是这份责任的账面折价。两步例子：γ=0.5、第二步奖励为 1，此时 G₁=1，但第二步的权重为 0.5。标准倒推只计算从当前步开始的折扣回报，更新还要乘起点权重。', en: '<strong>What role does the $\\gamma^{t}$ in the formula play?</strong> In the discounted case, J’s definition discounts rewards t steps ahead by $\\gamma^{t}$ — the farther an action sits from the episode start, the lighter its “responsibility” toward the metric (its rewards pass through t steps of discounting before reaching the start-state value). The $\\gamma^{t}$ in the update is exactly this book-keeping discount of responsibility. For gamma=0.5 and a final reward of 1 at step t=1, G is 1 but its update weight is 0.5.' },
       { t: 'p', zh: '<strong>一次更新的解剖（数值）。</strong>五个动作、全零分数（均匀策略 π=0.2），在 s₅ 选了「向下」（最优方向），回合回报 G = +1，学习率 α = 0.5。更新 θ += α·G·(onehot − π)：被选动作的分数 +0.5×(1−0.2) = +0.4，其余四个各 −0.5×0.2 = −0.1。softmax 之后：', en: '<strong>Anatomy of one update (with numbers).</strong> Five actions, all-zero scores (uniform policy π=0.2); at s₅ the agent picks “downward” (the optimal direction), the episode return is G = +1, learning rate α = 0.5. The update θ += α·G·(onehot − π) adds +0.5×(1−0.2) = +0.4 to the chosen action’s score and −0.5×0.2 = −0.1 to each of the other four. After softmax:' },
       { t: 'formula', lbl: '一次好经历 / 一次坏经历 · One good episode, one bad',
         tex: String.raw`\text{G} = +1：\pi(\downarrow\mid s_5)\ 0.20 \rightarrow \htmlClass{fx-green}{0.29}\,\text{（其余各 0.177）} \qquad \text{G} = -1：\pi(\downarrow\mid s_5)\ 0.20 \rightarrow \htmlClass{fx-red}{0.13}\,\text{（其余各 0.217）}`,
@@ -112,7 +112,7 @@
         { zh: '<strong>求解对象</strong>：值方法解 q（一张表/一个函数），策略在 argmax 里免费赠送；策略方法解 θ（策略的参数），价值退居幕后当评委。', en: '<strong>What is solved</strong>: value methods solve q (a table or a function), with the policy thrown in free by argmax; policy methods solve θ (the policy’s parameters), with values demoted to behind-the-scenes judges.' },
         { zh: '<strong>策略形态</strong>：argmax 吐确定性策略；softmax 参数化天然输出随机策略——需要混合最优解（博弈、藏猫猫）或平滑探索的任务只有这条路好走。', en: '<strong>Policy form</strong>: argmax emits deterministic policies; softmax parameterisation naturally outputs stochastic ones — tasks demanding mixed optima (games, hide-and-seek) or smooth exploration really only have this road.' },
         { zh: '<strong>连续动作</strong>：值方法每步要在连续集合上求 argmax（内层优化，算不起）；策略方法直接输出分布参数（如高斯的 μ、σ）——一步到位。', en: '<strong>Continuous actions</strong>: value methods must argmax over a continuum every step (an inner optimisation nobody can afford); policy methods output distribution parameters (e.g. a Gaussian’s μ, σ) directly — one step, done.' },
-        { zh: '<strong>各自的代价</strong>：值方法样本效率高、可 off-policy（Q-learning 一脉），但拿不到随机策略、连续动作吃力；策略方法可导、可随机、可连续，但 on-policy 数据要现采、方差大、收敛到局部最优。Actor-Critic（下一课）让两者各出所长。', en: '<strong>What each pays</strong>: value methods are sample-efficient and off-policy capable (the Q-learning line) but cannot produce stochastic policies and strain at continuous actions; policy methods are differentiable, stochastic, continuous-friendly, but need fresh on-policy data, suffer variance, and converge only locally. Actor-Critic (next lecture) lets each contribute its strength.' },
+        { zh: '<strong>各自的代价</strong>：值方法样本效率高、可 off-policy（Q-learning 一脉），但拿不到随机策略、连续动作吃力；策略方法可导、可随机、可连续，但 on-policy 数据要现采、方差大、没有一般的最优性保证。Actor-Critic（下一课）让两者各出所长。', en: '<strong>What each pays</strong>: value methods are sample-efficient and off-policy capable (the Q-learning line) but cannot produce stochastic policies and strain at continuous actions; policy methods are differentiable, stochastic, continuous-friendly, but need fresh on-policy data, suffer variance, and have no general optimality guarantee. Actor-Critic (next lecture) lets each contribute its strength.' },
       ]},
       { t: 'callout', variant: 'done', zh: '<strong>离场自检。</strong>① 能说出值方法「两步走」的三处硬伤（argmax 不可导/吐不出随机策略/连续动作嵌套求极值）；② 能手推 log-derivative 恒等式并说清它为什么把梯度变回「可采样的期望」；③ 能复述定理 9.1 的形态并解释「$q_{\\pi}$ 不需要对 θ 求导」这件事为什么重要；④ 能用数值说出 REINFORCE 一次更新如何抬/压概率（0.20→0.29 / 0.20→0.13）；⑤ 能列出策略方法与值方法在求解对象、策略形态、连续动作、样本效率上的对照。五题全过，第 10 章的演员就该上场了。', en: '<strong>Exit self-check.</strong> ① Name the three hard wounds of the value route’s “two steps” (argmax non-differentiable / no stochastic policies / nested optimisation for continuous actions); ② derive the log-derivative identity by hand and explain why it turns the gradient back into “a samplable expectation”; ③ recite the shape of Theorem 9.1 and explain why “$q_{\\pi}$ never needs differentiating in θ” matters; ④ give the numbers of how one REINFORCE update raises/lowers probabilities (0.20→0.29 / 0.20→0.13); ⑤ list the value/policy comparison across solution object, policy form, continuous actions, and sample efficiency. Pass all five, and the actor of Chapter 10 may take the stage.' },
       { t: 'widget', component: 'concept-chain', props: { nodes: [
@@ -140,7 +140,7 @@
     kicker: 'L9 · 动手 · Hands-on',
     title: { zh: '代码精讲：REINFORCE 全身不过 30 行', en: 'Code Walkthrough: REINFORCE in About 30 Lines' },
     blocks: [
-      { t: 'p', zh: '策略梯度代码的主角不是循环而是<strong>梯度公式</strong>：∇lnπ = onehot(a) − π（softmax 的魔法导数）。这一行加上回报折扣，就是 REINFORCE 的全部数学。', en: 'The protagonist of policy-gradient code is not the loop but the <strong>gradient formula</strong>: ∇lnπ = onehot(a) − π (the magic softmax derivative). That line plus return discounting is the whole mathematics of REINFORCE.' },
+      { t: 'p', zh: '策略梯度代码的主角不是循环而是<strong>梯度公式</strong>：对 logits 求导得到 onehot(a) − π；对网络参数还须通过 logits 应用链式法则（softmax 的魔法导数）。这一行加上回报折扣，就是 REINFORCE 的全部数学。', en: 'The logit gradient is onehot(a) − π; network parameters require the chain rule (the magic softmax derivative). That line plus return discounting is the whole mathematics of REINFORCE.' },
       { t: 'widget', component: 'code-lab', props: { source: 'l9' } },
       { t: 'widget', component: 'notebook-bridge', props: { nb: 'nb6' } },
     ],
@@ -188,8 +188,8 @@
       question: { zh: '采样版算法长什么样？', en: 'What does the sampled Monte Carlo algorithm look like?' } },
     { link: '成算法 · The algorithm',
       title: { zh: 'REINFORCE：好经历加概率', en: 'REINFORCE: good experiences raise probability' },
-      zh: '每采一条轨迹，对每步 t 用折扣回报 γ^t G_t 代替 q：θ ← θ + αγ^t G_t ∇lnπ。式 (9.33) 的读法：G_t > 0 ⟹ ln π(a_t|s_t) 上升。被奖励强化的行为更常出现——策略在采样中自己长成最优（局部）。',
-      en: 'For each sampled trajectory, replace q at step t with the discounted return γ^t G_t: θ ← θ + αγ^t G_t ∇lnπ. Reading Eq. (9.33): G_t > 0 ⟹ ln π(a_t|s_t) rises. Reward-reinforced behaviours recur — the policy grows its own (local) optimality from sampling.',
+      zh: '每采一条轨迹，对每步 t 用折扣回报 γ^t G_t 代替 q：θ ← θ + αγ^t G_t ∇lnπ。式 (9.33) 的读法：G_t > 0 ⟹ ln π(a_t|s_t) 上升。被奖励强化的行为更常出现——策略利用采样梯度更新。',
+      en: 'For each sampled trajectory, replace q at step t with the discounted return γ^t G_t: θ ← θ + αγ^t G_t ∇lnπ. Reading Eq. (9.33): G_t > 0 ⟹ ln π(a_t|s_t) rises. Reward-reinforced behaviours recur — the policy updates using sample gradients.',
       question: null },
   ];
 
@@ -219,16 +219,16 @@ def reinforce(env, episodes=3000, gamma=0.9, alpha=0.02, max_steps=200):
             pi_s = softmax(theta[s])
             a = np.random.choice(n_a, p=pi_s)
             s2, r, done, _ = env.step(a)
-            traj.append((s, a, r))
+            traj.append((t, s, a, r, pi_s.copy()))
             s = s2
             if done:
                 break
         # ── compute discounted returns backwards, then update ──
         G = 0.0
-        for (s_t, a_t, r_t1) in reversed(traj):
+        for t, s_t, a_t, r_t1, pi_at_sampling in reversed(traj):
             G = gamma * G + r_t1
-            pi_s = softmax(theta[s_t])
-            theta[s_t] += alpha * G * grad_ln_pi(pi_s, a_t)   # Eq. 9.32 (gamma^t folded into G)
+            pi_s = pi_at_sampling
+            theta[s_t] += alpha * gamma**t * G * grad_ln_pi(pi_s, a_t)   # start-state objective
     return theta`;
 
   D.codeFileSets['l9'] = [
@@ -238,8 +238,8 @@ def reinforce(env, episodes=3000, gamma=0.9, alpha=0.02, max_steps=200):
       code: srcREINFORCE,
       notes: [
         { lines: [9, 10], tag: 'grad ★', zh: '<strong>全文件最有含金量的一行</strong>：∇lnπ(a) = onehot(a) − π。直觉：把被选动作的概率向上推、其余全部向下压，推力合计为零（概率守恒）。它是 softmax 对 log 的导数——一行代码就是策略梯度定理的落点。', en: '<strong>The most valuable line of the file</strong>: ∇lnπ(a) = onehot(a) − π. Intuition: push the taken action’s probability up and all others down, with the pushes summing to zero (probability conservation). It is softmax’s log-derivative — one line of code where the policy gradient theorem lands.' },
-        { lines: [24, 27], tag: 'backward G', zh: '倒推 G 与 L5 的 MC 一模一样——REINFORCE 本质是「MC 回报 + 策略梯度更新」。γ^t 的折扣折进了 G 的递推里，所以更新式里不用再写 γ^t。', en: 'The backward G pass is identical to L5’s MC — REINFORCE is essentially “MC returns + a policy-gradient update”. The γ^t discounting is folded into G’s recursion, which is why it does not reappear in the update line.' },
-        { lines: [28, 28], tag: 'update ★', zh: '<code class="inline">theta[s_t] += alpha * G * grad</code>：G > 0 时被选动作概率上升（其余下降），G < 0 反向。α 是唯一的旋钮——过大抖动、过小慢。没减基线是它方差大的根源（第 10 章 baseline/评论家来治）。', en: '<code class="inline">theta[s_t] += alpha * G * grad</code>: G > 0 raises the taken action’s probability (others fall), G < 0 reverses it. α is the only dial — too big jitters, too small crawls. No baseline is the root of its high variance (Chapter 10’s baseline/critic is the cure).' },
+        { lines: [24, 27], tag: 'backward G', zh: '倒推 G 与 L5 的 MC 一模一样——REINFORCE 本质是「MC 回报 + 策略梯度更新」。倒推得到 G_t，更新另乘 γ^t。', en: 'The backward G pass is identical to L5’s MC — REINFORCE is essentially “MC returns + a policy-gradient update”. The recursion gives G_t; the update separately multiplies by the time weight.' },
+        { lines: [28, 28], tag: 'update ★', zh: '<code class="inline">theta[s_t] += alpha * gamma**t * G * grad</code>：G > 0 时被选动作概率上升（其余下降），G < 0 反向。α 是唯一的旋钮——过大抖动、过小慢。没减基线是它方差大的根源（第 10 章 baseline/评论家来治）。', en: '<code class="inline">theta[s_t] += alpha * gamma**t * G * grad</code>: G > 0 raises the taken action’s probability (others fall), G < 0 reverses it. α is the only dial — too big jitters, too small crawls. No baseline is the root of its high variance (Chapter 10’s baseline/critic is the cure).' },
       ],
     },
   ];
@@ -257,7 +257,7 @@ def reinforce(env, episodes=3000, gamma=0.9, alpha=0.02, max_steps=200):
     { tag: 'Q5 · 书上原问', q: { zh: '式 (9.32) 的更新到底在更新什么？', en: 'What is the update (9.32) really updating?' },
       a: { zh: '看简洁式 (9.33)：它是对 π($a_{t}$|$s_{t}$,θ) 的对数概率做梯度上升——$G_{t}$ > 0 时上升、$G_{t}$ < 0 时下降。「这次经历好不好」直接翻译成「这套动作下次多不多走」。', en: 'Read the compact form (9.33): it is gradient ascent on the log-probability of π($a_{t}$|$s_{t}$,θ) — rising when $G_{t}$ > 0, falling when $G_{t}$ < 0. “Was this experience good” translates directly into “will this set of actions be taken more often”.' } },
     { tag: 'Q6 · 补充', q: { zh: '策略基 vs 价值基，各擅长什么？', en: 'Policy-based vs value-based — what is each good at?' },
-      a: { zh: '策略基：天然输出随机策略（适合需要随机性的场景如石头剪刀布）、可表达连续动作、参数化平滑易收敛到局部最优；价值基：样本效率高、可离策略、表格情形收敛到全局最优。Actor-Critic（下一课）取两者之长。', en: 'Policy-based: naturally stochastic policies (ideal when randomness matters, like rock-paper-scissors), continuous actions, smooth local convergence. Value-based: sample-efficient, off-policy capable, globally optimal in the tabular case. Actor-Critic (next lecture) takes the best of both.' } },
+      a: { zh: '策略基：天然输出随机策略（适合需要随机性的场景如石头剪刀布）、可表达连续动作、可通过平滑参数化做梯度更新；价值基：样本效率高、可离策略、表格情形收敛到全局最优。Actor-Critic（下一课）取两者之长。', en: 'Policy-based: naturally stochastic policies (ideal when randomness matters, like rock-paper-scissors), continuous actions, smooth parameterisation. Value-based: sample-efficient, off-policy capable, globally optimal in the tabular case. Actor-Critic (next lecture) takes the best of both.' } },
   ];
 
   /* ═══ L9 知识填充 ═══ */
@@ -277,12 +277,12 @@ def reinforce(env, episodes=3000, gamma=0.9, alpha=0.02, max_steps=200):
         ] },
       { kind: 'choice',
         tag: { zh: '表格策略 vs 参数化策略', en: 'tabular vs parameterised policy' },
-        stem: { zh: '把策略从表格换成 π(a|s,θ)，三笔账要重算：存储从 |S|×|A| 张表缩到 [[1]]；没见过的状态靠特征 h(s,a) 的结构 [[2]]；代价是梯度上升只保证收敛到局部最优——表格法在表格情形能到全局最优。',
-                en: 'Swapping the tabular policy for π(a|s,θ) rewrites three accounts: storage shrinks from a |S|×|A| table to [[1]]; unseen states [[2]] through the structure of the features h(s,a); the price is that gradient ascent guarantees only a local optimum — the tabular method reaches a global one in the tabular case.' },
+        stem: { zh: '把策略从表格换成 π(a|s,θ)，三笔账要重算：存储从 |S|×|A| 张表缩到 [[1]]；没见过的状态靠特征 h(s,a) 的结构 [[2]]；代价是梯度上升缺少一般的最优性保证——表格法在表格情形能到全局最优。',
+                en: 'Swapping the tabular policy for π(a|s,θ) rewrites three accounts: storage shrinks from a |S|×|A| table to [[1]]; unseen states [[2]] through the structure of the features h(s,a); the price is that gradient ascent gives no general optimality guarantee — the tabular method reaches a global one in the tabular case.' },
         blanks: [
           { choices: { zh: ['dim(θ) 个参数——与 |S|×|A| 解耦', '|S|×|A| 个格子——一个都不能少', '整条轨迹的长度——按步现存'],
                        en: ['dim(θ) parameters — decoupled from |S|×|A|', '|S|×|A| cells — every one kept', 'the trajectory length — stored per step'] }, answer: 0,
-            why: { zh: '表格策略每个 (s,a) 一格，存储随状态数爆炸；参数化的规模只由 θ 的维数决定，与 |S|×|A| 解耦。付出的是非凸性：J(θ) 的地形有多个峰，梯度上升只承诺爬上其中一个。', en: 'A tabular policy keeps one cell per (s,a) and storage explodes with the state count; the parameterised size follows θ’s dimensionality alone, decoupled from |S|×|A|. The price is nonconvexity: J(θ) has multiple peaks, and gradient ascent promises only one of them.' } },
+            why: { zh: '表格策略每个 (s,a) 一格，存储随状态数爆炸；参数化的规模只由 θ 的维数决定，与 |S|×|A| 解耦。付出的是非凸性：J(θ) 的地形有多个峰，能否到达某个峰还取决于目标和更新条件。', en: 'A tabular policy keeps one cell per (s,a) and storage explodes with the state count; the parameterised size follows θ’s dimensionality alone, decoupled from |S|×|A|. The price is nonconvexity: J(θ) has multiple peaks, and reaching a peak requires additional assumptions.' } },
           { choices: { zh: ['泛化——相似状态共享相似的分数', '精查——每格独立收敛到真值', '跳过——没见过的状态自动得零分'],
                        en: ['generalisation — similar states share similar scores', 'exact lookup — each cell converges on its own', 'skipping — unseen states score zero automatically'] }, answer: 0,
             why: { zh: '表格格子互不相识：没访问过的 (s,a) 永远停在初值。参数化把分数交给 h(s,a)ᵀθ——特征相近的状态共享参数，一处学到、邻近沾光，这就是泛化。「自动得零分」既不对也不公平：参数化会给未访问状态一个由特征决定的合理外推。', en: 'Tabular cells never talk: an unvisited (s,a) stays at its initial value forever. Parameterisation hands scoring to h(s,a)ᵀθ — states with similar features share parameters, so what one learns, its neighbours inherit: generalisation. “Automatic zero” is neither right nor fair: a parameterised policy extrapolates sensibly to unvisited states through the features.' } },
@@ -494,7 +494,7 @@ def reinforce(env, episodes=3000, gamma=0.9, alpha=0.02, max_steps=200):
             why: { zh: '三个口径一张表：整条回报 R(τ)——REINFORCE 原始版，无偏但把整条轨迹的运气乘进同一个数；因果裁剪 $\\gamma^{t}$$G_{t}$——式 (9.32) 的 $\\gamma^{t}$ 显式版，期望不变、方差变小（扔掉过去的噪声）；条件均值 $q_{\\pi}$——期望不变、方差最小（未来的随机性也被平均掉，但 $q_{\\pi}$ 未知，需另学一个 critic 来估——第 10 章的活）。期望相同、方差递减、估计成本递增：一条「方差—计算」的交换谱。', en: 'Three calibers, one table: the whole-trajectory return R(τ) — original REINFORCE, unbiased but multiplying all the trajectory’s luck into one number; the causally clipped $\\gamma^{t}$$G_{t}$ — the $\\gamma^{t}$-explicit version of Eq. (9.32), same expectation, smaller variance (the past’s noise discarded); the conditional mean $q_{\\pi}$ — same expectation, minimal variance (the future’s randomness averaged out too, but $q_{\\pi}$ is unknown and needs a critic to estimate — Chapter 10’s job). Same expectation, decreasing variance, increasing estimation cost: a “variance-for-computation” exchange spectrum.' } },
           /* 20 · 收官：模型无关 + NB6 钩子 */
           { tex: String.raw`\theta \;\leftarrow\; \theta + \alpha\,\gamma^{t}G_t\,\nabla_\theta\ln\pi(a_t\mid s_t,\theta) \qquad \text{Eq. (9.32), } \gamma^{t}\text{-explicit}`,
-            why: { zh: '收官回到算法：这条链解释了 REINFORCE 为什么只需要「能采样、能算 ∇lnπ」两样——环境模型 ρ₀、p 在第 9 步就被求导本身删除，$G_{t}$ 只是把采到的奖励加总。softmax 还白送闭式 ∇lnπ = onehot(a) − π（§9.1）。到 NB6 把它跑成 numpy：30 行代码、无环境模型、样本即梯度。下一站第 10 章：$G_{t}$ 方差大，换评分员（baseline 与 critic）。', en: 'The chain closes back at the algorithm: it explains why REINFORCE needs only two things — “being able to sample” and “being able to compute ∇lnπ” — the environment model ρ₀, p was deleted by differentiation itself at step 9, and $G_{t}$ merely sums sampled rewards. Softmax even donates the closed form ∇lnπ = onehot(a) − π (§9.1). Next stop, NB6 runs it in numpy: thirty lines, no environment model, samples as gradients. Then Chapter 10: $G_{t}$’s variance is heavy — swap the grader (baseline and critic).' } },
+            why: { zh: '收官回到算法：这条链解释了 REINFORCE 为什么只需要「能采样、能算 ∇lnπ」两样——环境模型 ρ₀、p 在第 9 步就被求导本身删除，$G_{t}$ 只是把采到的奖励加总。softmax 还白送闭式 对 logits 求导得到 onehot(a) − π；对网络参数还须通过 logits 应用链式法则（§9.1）。到 NB6 把它跑成 numpy：30 行代码、无环境模型、样本即梯度。下一站第 10 章：$G_{t}$ 方差大，换评分员（baseline 与 critic）。', en: 'The chain closes back at the algorithm: it explains why REINFORCE needs only two things — “being able to sample” and “being able to compute ∇lnπ” — the environment model ρ₀, p was deleted by differentiation itself at step 9, and $G_{t}$ merely sums sampled rewards. Softmax even donates the closed form 对 logits 求导得到 onehot(a) − π；对网络参数还须通过 logits 应用链式法则 (§9.1). Next stop, NB6 runs it in numpy: thirty lines, no environment model, samples as gradients. Then Chapter 10: $G_{t}$’s variance is heavy — swap the grader (baseline and critic).' } },
         ],
       },
     ],

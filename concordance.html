@@ -10,10 +10,10 @@
 // 主题防闪烁：在样式表生效前定好 data-theme（与 index.html / resources.html 同款机制）
 try { document.documentElement.dataset.theme = localStorage.getItem('rl-viz-theme') || 'chalk'; } catch (e) {}
 // 静态资源版本戳：与站点一致，靠它穿透浏览器长缓存
-window.RLV_VERSION = '20261118d';
+window.RLV_VERSION = '20261119a';
 </script>
-<link rel="stylesheet" href="assets/css/main.css?v=20261118d">
-<link rel="stylesheet" href="assets/css/subpage.css?v=20261118d">
+<link rel="stylesheet" href="assets/css/main.css?v=20261119a">
+<link rel="stylesheet" href="assets/css/subpage.css?v=20261119a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
 <style>
 /* ═══════════════════════════════════════════════════════════════
@@ -261,9 +261,9 @@ body {
   </div>
 </footer>
 
-<script src="assets/js/course-config.js?v=20261118d"></script>
-<script src="assets/js/subpage-shell.js?v=20261118d"></script>
-<script src="assets/js/concordance-data.js?v=20261118d"></script>
+<script src="assets/js/course-config.js?v=20261119a"></script>
+<script src="assets/js/subpage-shell.js?v=20261119a"></script>
+<script src="assets/js/concordance-data.js?v=20261119a"></script>
 <script>
 (function () {
   'use strict';
@@ -281,14 +281,16 @@ body {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  function hitHtml(s) {
+  function hitHtml(s, primary) {
     return '<a class="cc-hit" href="index.html#sec-' + esc(s.id) + '" target="_blank" rel="noopener">'
       + '<span class="cc-hit-no">L' + s.no + ' · §' + s.sec + '</span>'
-      + '<span class="cc-hit-title">' + esc(s.titleZh) + '</span>'
+      + '<span class="cc-hit-title">' + (primary ? '定义 / Definition · ' : '') + esc(s.titleZh) + '</span>'
       + '</a>';
   }
 
   function cardHtml(t) {
+    var primary = ({ "bellman equation": "l2-bellman", "bellman optimality equation": "l3-boe" })[t.en.toLowerCase()];
+    var hits = t.sections.slice().sort((a, b) => Number(b.id === primary) - Number(a.id === primary));
     var lecs = [];
     t.sections.forEach(function (s) { if (lecs.indexOf(s.no) < 0) lecs.push(s.no); });
     var alias = t.alias.filter(function (a) { return a && a.indexOf('\\b') < 0; }).slice(0, 2).join(' · ');
@@ -302,7 +304,7 @@ body {
       + '<span class="cc-term-count">' + t.count + '</span>'
       + '<svg class="cc-chevron" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>'
       + '</button>'
-      + '<div class="cc-term-body" hidden>' + t.sections.map(hitHtml).join('') + '</div>'
+      + '<div class="cc-term-body" hidden>' + hits.map(s => hitHtml(s, s.id === primary)).join('') + '</div>'
       + '</article>';
   }
 
