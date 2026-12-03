@@ -1,0 +1,19 @@
+# 当前维护入口；课程、素材、历史原件不纳入扫描。
+preview = false
+include = [
+  "CONTRIBUTING.md",
+  "README.md",
+  "lite-build/build.md",
+]
+
+[[kinds]]
+path = "CONTRIBUTING.md"
+kind = "howto"
+
+[[kinds]]
+path = "README.md"
+kind = "readme"
+
+[[kinds]]
+path = "lite-build/build.md"
+kind = "howto"
